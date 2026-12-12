@@ -564,13 +564,16 @@ async function loadInsyn(){const d=await api(`/api/insider?land=${$("i-land").va
     ["Antal",r=>nf(r.antal,0),"n",r=>r.antal],["Pris",r=>nf(r.pris,2),"n"],["Källa","kalla"]],d.affarer||[],{empty:"Inga insynsaffärer i vald period."})}
 
 /* ---------------- RAPPORTER ---------------- */
-let RP="dag";
+let RP="sammanfattning";
 async function loadRapporter(){const [a,f]=await Promise.all([api("/api/analyses"),api("/api/reports")]);
-  seg("r-period",[["dag","Dagsanalys"],["vecka","Veckoanalys"]],RP,v=>{RP=v;loadRapporter()});
-  const x=a[RP];$("r-view").innerHTML=x&&x.avsnitt?renderAnalysis(x)
-    :`<div class="card empty">Ingen ${RP=="dag"?"dagsanalys":"veckoanalys"} ännu. ${RP=="dag"?"Dagsrapporten skrivs vardagar efter kl. 22.00.":"Veckorapporten skrivs söndagar kl. 10.00."}</div>`;
+  seg("r-period",[["sammanfattning","Sammanfattning"],["dag","Dagsanalys"],["vecka","Veckoanalys"]],RP,v=>{RP=v;loadRapporter()});
+  const lnk=n=>(window.STATIC_DATA?"reports/":"/rapporter/")+encodeURIComponent(n)+(TOKEN&&!window.STATIC_DATA?"?token="+TOKEN:"");
+  const rf=a.filer||{};
+  const btn=rf.analys?`<div class="card" style="margin-bottom:12px"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${lnk(rf.analys)}" target="_blank" rel="noopener">Öppna omfattande analys (${esc(rf.analys)})</a>${rf.sammanfattning?` · <a href="${lnk(rf.sammanfattning)}" target="_blank" rel="noopener">sammanfattningen som fil</a>`:""}</div>`:"";
+  const x=a[RP];$("r-view").innerHTML=(RP=="sammanfattning"?btn:"")+(x&&x.avsnitt?renderAnalysis(x)
+    :`<div class="card empty">${RP=="sammanfattning"?"Ingen sammanfattning ännu. Den skrivs med dagsrapporten (vardagar efter kl. 22.00) och veckorapporten (söndagar).":`Ingen ${RP=="dag"?"dagsanalys":"veckoanalys"} ännu. ${RP=="dag"?"Dagsrapporten skrivs vardagar efter kl. 22.00.":"Veckorapporten skrivs söndagar kl. 10.00."}`}</div>`);
   const files=f.filer||[],base=window.STATIC_DATA?"reports/":"/rapporter/";
-  const kind=n=>n.startsWith("dagsrapport")?"Dagsrapporter":n.startsWith("veckorapport")?"Veckorapporter":"Agentrapporter";
+  const kind=n=>n.startsWith("sammanfattning")?"Sammanfattningar":n.startsWith("analys_")?"Omfattande analyser":n.startsWith("dagsrapport")?"Dagsrapporter":n.startsWith("veckorapport")?"Veckorapporter":"Agentrapporter";
   const grp={};files.forEach(n=>(grp[kind(n)]=grp[kind(n)]||[]).push(n));
   $("r-list").innerHTML=files.length?Object.entries(grp).map(([k,l])=>`<h3 style="margin-top:8px">${k}</h3>`+l.slice(0,12).map(n=>
     `<div class="row"><a href="${base}${encodeURIComponent(n)}${TOKEN&&!window.STATIC_DATA?"?token="+TOKEN:""}" target="_blank" rel="noopener">${esc(n)}</a></div>`).join("")).join("")

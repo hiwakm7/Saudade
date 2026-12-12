@@ -225,7 +225,10 @@ class Api:
 
     def reports(self, q) -> dict:
         d = self.ctx.reports_dir
-        files = sorted([f.name for f in d.glob("*.html")], reverse=True)[:40]
+        files = sorted([f.name for f in d.glob("*.html")], reverse=True)    # nyast först inom varje slag
+        pre = ("sammanfattning_", "analys_", "dagsrapport_", "veckorapport_")
+        files = [f for p in pre for f in [x for x in files if x.startswith(p)][:12]] + \
+            [f for f in files if not f.startswith(pre)][:12]
         return {"filer": files}
 
     def coverage(self, q) -> dict:
@@ -261,7 +264,9 @@ class Api:
 
     def analyses(self, q) -> dict:
         """Senaste dags- och veckoanalys (block för terminalens Rapporter-flik)."""
-        return clean({"dag": self.store.kv_get("analys:dag"), "vecka": self.store.kv_get("analys:vecka")})
+        return clean({"dag": self.store.kv_get("analys:dag"), "vecka": self.store.kv_get("analys:vecka"),
+                      "sammanfattning": self.store.kv_get("rapport:sammanfattning"),
+                      "filer": self.store.kv_get("rapport:filer") or {}})
 
     def datastatus(self, q) -> dict:
         """Ålder och källa för 5m-data per huvudinstrument + när Yahoo-spärren upphör (fliken Idag)."""

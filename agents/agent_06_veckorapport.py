@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import html
 from collections import Counter
+from pathlib import Path
 
 import pandas as pd
 
@@ -20,6 +21,7 @@ from agents.agent_00_projektledare import (DISCLAIMER, build_sections, extra_sec
                                            pct, render_html)
 from analysis.market_data import close_of
 from analysis.market_story import build_market_analysis, intro_html
+from analysis.reports import summary_notify_lines, write_reports
 from core.base_agent import BaseAgent
 from core.bus import (ANALYSIS, DATA_UPDATE, OPS_ERROR, OPS_HEALTH, RISK_REVIEW,
                       SIGNALS)
@@ -57,25 +59,29 @@ class Agent06Veckorapport(BaseAgent):
         path = self.ctx.reports_dir / f"veckorapport_{week}.html"
         path.write_text(file_html, encoding="utf-8")
 
-        result = {"vecka": week, "fil": str(path), "skickad": False,
+        rep = write_reports(self.ctx, "vecka")          # omfattande analys + sammanfattning
+        result = {"vecka": week, "fil": str(path), "skickad": False, "analys": rep["analys"],
+                  "sammanfattning": rep["sammanfattning"], "urls": rep["urls"],
                   "forslag_under_veckan": len(weekly["forslag"])}
         if send:
             try:
                 to = send_mail(self.cfg, f"📈 {title} – {weekly['rubrik']}", mail_html,
-                               self._text(weekly, sections), inline_images=cid_map, attachments=[path])
+                               self._text(weekly, sections) + "\n\n" + "\n".join(rep["notis"]),
+                               inline_images=cid_map,
+                               attachments=[path, Path(rep["analys"]),
+                                            Path(rep["sammanfattning"])])
                 result.update(skickad=True, mottagare=to)
                 self.send("*", WEEKLY_SENT, result)
             except (MailNotConfigured, OSError) as e:
                 # i molnet blockeras ofta SMTP – skicka då sammanfattningen som push-notis i stället
-                lines = [f"Godkända förslag: {weekly['rubrik']}", f"Analyscykler: {weekly['korningar']}",
-                         f"Fel under veckan: {sum(weekly['fel'].values())}"]
+                head = [f"Godkända förslag: {weekly['rubrik']} · Fel under veckan: {sum(weekly['fel'].values())}"]
                 if weekly["basta"]:
-                    lines.insert(0, f"Bäst: {weekly['basta']['namn']} {weekly['basta']['vecka']:+.1%} · "
-                                    f"Sämst: {weekly['samsta']['namn']} {weekly['samsta']['vecka']:+.1%}")
-                lines += [f"{f['ticker']} [{f.get('strategi')}]: {f['slutligt_forslag']}" for f in weekly["forslag"][:15]]
-                lines += [f"Facit {x['strategy']} {x['ticker']}: {x['status']} {(x['r'] or 0):+.2f} R" for x in weekly["facit_vecka"][:10]]
-                lines.append(f"Hela rapporten: reports/{path.name} på grenen data-state")
-                sent = notify(self.cfg, f"Veckorapport {week}", lines)
+                    head.insert(0, f"Bäst: {weekly['basta']['namn']} {weekly['basta']['vecka']:+.1%} · "
+                                   f"Sämst: {weekly['samsta']['namn']} {weekly['samsta']['vecka']:+.1%}")
+                # sammanfattningens nyckelpunkter + länkar till båda filerna (under 3 500 tecken totalt)
+                lines = head + [""] + summary_notify_lines(rep["_summary"], rep["urls"],
+                                                           limit=3500 - sum(len(x) + 1 for x in head) - 2)
+                sent = notify(self.cfg, f"Veckorapport {week}", lines, bullets=False)
                 if not sent:
                     result["fel"] = str(e)
                     raise

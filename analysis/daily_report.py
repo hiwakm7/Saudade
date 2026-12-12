@@ -7,11 +7,13 @@ direkt med `python main.py dagsrapport [--skicka]`.
 from __future__ import annotations
 
 import logging
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from analysis.market_story import DISCLAIMER, build_market_analysis, notify_lines, render_report_html
+from analysis.market_story import DISCLAIMER, build_market_analysis, render_report_html
+from analysis.reports import write_reports
 from core.mailer import MailNotConfigured, send_mail
 from core.notifier import notify
 
@@ -47,7 +49,7 @@ def report_url(cfg, filename: str) -> str | None:
 
 
 def write_daily_report(ctx, send: bool = False, now: pd.Timestamp | None = None) -> dict:
-    """Bygger analysen, skriver reports/dagsrapport_ÅÅÅÅ-MM-DD.html och skickar (om send)."""
+    """Skriver dagsrapport_, analys_dag_ och sammanfattning_ÅÅÅÅ-MM-DD.html och skickar (om send)."""
     a = build_market_analysis(ctx.store, ctx.universe, ctx.bus, "dag", now=now)
     ctx.store.kv_set("analys:dag", a)
     day = pd.Timestamp(a["skapad"]).tz_convert("Europe/Stockholm").strftime("%Y-%m-%d")
@@ -55,15 +57,20 @@ def write_daily_report(ctx, send: bool = False, now: pd.Timestamp | None = None)
     page = render_report_html(a)
     path.write_text(page, encoding="utf-8")
     url = report_url(ctx.config, path.name)
-    lines = notify_lines(a, url)
-    res = {"fil": str(path), "skickad": False, "tecken_notis": len("\n".join(lines)), "url": url}
+    # båda rapportversionerna: omfattande analys + sammanfattning (notisen bygger på sammanfattningen)
+    rep = write_reports(ctx, "dag", now=now)
+    lines = rep["notis"]
+    res = {"fil": str(path), "analys": rep["analys"], "sammanfattning": rep["sammanfattning"],
+           "skickad": False, "tecken_notis": rep["tecken_notis"], "url": url, "urls": rep["urls"]}
     if not send:
         return res
-    sent = notify(ctx.config, f"Dagsrapport {day}", lines, bullets=False)
+    sent = notify(ctx.config, f"Dagsrapport {day} – vad kan vi förvänta oss", lines, bullets=False)
     if sent:
         res.update(skickad=True, kanal=", ".join(sent))
     try:
-        to = send_mail(ctx.config, f"📊 Dagsrapport {day}", page, "\n".join(lines), attachments=[path])
+        body = Path(rep["sammanfattning"]).read_text(encoding="utf-8")
+        to = send_mail(ctx.config, f"📊 Dagsrapport {day}", body, "\n".join(lines),
+                       attachments=[Path(rep["analys"]), Path(rep["sammanfattning"]), path])
         res.update(skickad=True, epost=to)
     except MailNotConfigured:
         pass
