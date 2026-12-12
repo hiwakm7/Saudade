@@ -245,8 +245,10 @@ class Agent02Datainsamlare(BaseAgent):
         out = {}
         times = self.cfg.get_path("events.times_new_york", {})
         if self.ctx.demo:
-            for kind, ts in {**demo.demo_events(), **demo.demo_earnings(self._earnings_tickers())}.items():
-                out[kind] = self.store.upsert_events(kind, ts, "DEMO")
+            tick = self._earnings_tickers()
+            hist = demo.demo_earnings_history(tick)
+            for kind, ts in {**demo.demo_events(), **demo.demo_earnings(tick)}.items():
+                out[kind] = self.store.upsert_events(kind, ts + hist.get(kind, []), "DEMO")
             return out
         out.update(self._earnings_dates())
         key = self.cfg.secret("macro.fred.api_key_env")
@@ -288,6 +290,24 @@ class Agent02Datainsamlare(BaseAgent):
                 continue
             except Exception as e:  # noqa: BLE001
                 self._err("kalender", f"RAPPORT {t}", e)
+            # historiska rapporttider (med klockslag) för händelsestudien – en gång per vecka och bolag
+            key = f"rapporthistorik:{t}"
+            last = self.store.kv_get(key)
+            if last and pd.Timestamp.now(tz="UTC") - pd.Timestamp(last) < pd.Timedelta(days=7):
+                continue
+            try:
+                past = [d for d in self._y("events", f"RAPPORTHISTORIK {t}", market.fetch_earnings_history, t)
+                        if d < pd.Timestamp.now(tz="UTC")]
+                if past:
+                    with self.store.conn() as c:     # passerade uppskattningar utan klockslag ersätts av utfallet
+                        c.execute("DELETE FROM events WHERE kind=? AND ts<? AND source LIKE 'yfinance (datum%'",
+                                  (f"RAPPORT {t}", pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ")))
+                    self.store.upsert_events(f"RAPPORT {t}", past, "yfinance get_earnings_dates")
+                self.store.kv_set(key, pd.Timestamp.now(tz="UTC").isoformat())
+            except YahooBlocked:
+                continue
+            except Exception as e:  # noqa: BLE001
+                self._err("kalender", f"RAPPORTHISTORIK {t}", e)
         return out
 
     def _job_fundamentals(self) -> dict:

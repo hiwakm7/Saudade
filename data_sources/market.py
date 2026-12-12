@@ -178,6 +178,21 @@ def fetch_earnings_dates(ticker: str) -> list[pd.Timestamp]:
     return out
 
 
+def fetch_earnings_history(ticker: str, limit: int = 24) -> list[pd.Timestamp]:
+    """Historiska (och kommande) rapporttidpunkter via yfinance get_earnings_dates, med klockslag (New York)."""
+    if yf is None:
+        raise RuntimeError("yfinance saknas")
+    with yf_rate_limit_check():
+        df = yf.Ticker(ticker).get_earnings_dates(limit=limit)
+    if df is None or len(df) == 0:
+        return []
+    out = []
+    for ts in df.index:
+        t = pd.Timestamp(ts)
+        out.append(t.tz_localize("America/New_York") if t.tzinfo is None else t)
+    return sorted(set(out))
+
+
 _SEC_CIK: dict[str, int] = {}
 SEC_CONCEPTS = {
     "Revenues": "omsattning", "RevenueFromContractWithCustomerExcludingAssessedTax": "omsattning",

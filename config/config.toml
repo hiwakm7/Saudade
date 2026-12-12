@@ -406,6 +406,12 @@ nara_niva        = 10       # inom nara_niva_pct från orörd likviditets- eller
 nara_niva_pct    = 0.005
 s3_kandidat      = 10
 
+[reports]
+# Fokusinstrument i den omfattande analysen och sammanfattningen ("vad kan vi förvänta oss")
+fokus = ["NQ=F", "ES=F", "AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "TSLA", "GC=F", "CL=F",
+         "BTC-USD", "^OMX", "DX-Y.NYB", "DGS10"]
+range_lookback_days = 60        # realiserad volatilitet för det statistiska intervallet (A5)
+
 [report]
 # Notiserna länkar till {public_url}/reports/<fil> (GitHub Pages för data-state-grenen)
 public_url = "https://hiwakm7.github.io/investeringsagenter-marketmaker"

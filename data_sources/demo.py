@@ -101,6 +101,19 @@ def demo_earnings(tickers: list[str]) -> dict[str, list[pd.Timestamp]]:
             for t in tickers}
 
 
+def demo_earnings_history(tickers: list[str], years: int = 3) -> dict[str, list[pd.Timestamp]]:
+    """Påhittade kvartalsrapporter bakåt i tiden (efter stängning, 16:05 New York) för händelsestudien."""
+    out = {}
+    today = pd.Timestamp.today().normalize()
+    for t in tickers:
+        off = int(_rng("rapporthist" + t).integers(20, 35))
+        days = [q + pd.Timedelta(days=off) for q in pd.date_range(today - pd.DateOffset(years=years), today, freq="QS")]
+        days = [d + pd.Timedelta(days=(0 - d.weekday()) % 7 + 1) for d in days]       # en tisdag
+        out[f"RAPPORT {t}"] = [pd.Timestamp(d.year, d.month, d.day, 16, 5, tz="America/New_York")
+                               for d in days if d < today]
+    return out
+
+
 def demo_gex(proxy: str, spot: float) -> dict:
     r = _rng("gex" + proxy)
     return {"spot": spot, "total_gex_mdr": float(r.normal(1, 2)), "call_wall": round(spot * 1.03, 2),
