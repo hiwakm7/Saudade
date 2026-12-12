@@ -431,7 +431,8 @@ def consensus_for(store, sym: str, horisont: str, now: pd.Timestamp | None = Non
         return {"tillgang": sym, "horisont": horisont, "kalla_hink": h, "riktning": _direction_text(score),
                 "riktning_text": _direction_text(score) + ("" if h == horisont else f" ({BUCKET_TEXT[h]}svyer)"),
                 "poang": score, "kursmal": target, "n_institutioner": len(insts), "institutioner": insts,
-                "n_vyer": int(len(g))}
+                "n_vyer": int(len(g)), "andel_upp": float(ws[d > 0].sum() / ws.sum()),
+                "andel_ned": float(ws[d < 0].sum() / ws.sum())}
     return None
 
 
@@ -515,8 +516,13 @@ def api_payload(store, focus: list[str], now=None) -> dict:
         for h in ("vecka", "manad", "kvartal", "ar"):
             c = consensus_for(store, sym, h, now)
             row[h] = None if not c else {k: c[k] for k in ("riktning", "riktning_text", "kursmal", "n_institutioner",
-                                                              "institutioner", "kalla_hink")}
+                                                              "institutioner", "kalla_hink", "n_vyer", "andel_upp",
+                                                              "andel_ned")}
         if any(row[h] for h in ("vecka", "manad", "kvartal", "ar")):
+            g = df[df["tillgang"] == sym] if not df.empty else df
+            ev = g[g["status"].isin(["SLUTGILTIG", "DELVIS"]) & g["traff"].notna()] if len(g) else g
+            row["utfall"] = {"utvarderade": int(len(ev)), "traffar": int(ev["traff"].sum()) if len(ev) else 0,
+                             "vyer": int(len(g))}
             kons.append(row)
     cols = ["institution", "publicerad", "dokument", "tillgang", "typ", "varde", "enhet", "horisont_slut", "riktning",
             "sammanfattning", "sida", "pris_publicering", "status", "forandring", "traff", "fel_pct"]

@@ -140,6 +140,8 @@ class Api:
                "bars": clean(df[["t", "open", "high", "low", "close", "volume"]].values.tolist())}
         if iv == "5m":
             out.update(self._levels(t))
+        from terminal.saudade import chart_extras            # nivåstatus, händelsemarkörer, kurs (Saudade)
+        out.update(clean(chart_extras(self.store, self.cfg, t, iv, df)))
         return out
 
     def _levels(self, t: str) -> dict:
@@ -275,14 +277,61 @@ class Api:
         return clean(api_payload(self.store, focus_list(self.ctx.config)))
 
     def datastatus(self, q) -> dict:
-        """Ålder och källa för 5m-data per huvudinstrument + när Yahoo-spärren upphör (fliken Idag)."""
+        """Ålder och källa för 5m-data per huvudinstrument + när Yahoo-spärren upphör.
+        I Saudade visas bara sammanfattningen (statuspunkten i huvudet)."""
         from core import freshness
         from data_sources.yahoo_guard import YahooGuard
+        from terminal.saudade import data_summary
         rows = freshness.data_status(self.store, list(self.ctx.universe.instruments), "5m")
-        return {"rader": [{k: r[k] for k in ("ticker", "senaste_stapel", "minuter", "kalla", "farg", "handelstid")}
-                          for r in rows],
+        rows = [{k: r[k] for k in ("ticker", "senaste_stapel", "minuter", "kalla", "farg", "handelstid")} for r in rows]
+        return {"rader": rows, "status": data_summary(rows),
                 "yahoo": YahooGuard(self.store).status(),
                 "skapad": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds")}
+
+    # ------------------------------------------------------------ Saudade
+    def meta(self, q) -> dict:
+        """Instrumentgrupper för grafen, tidsramar och risk per affär ur config."""
+        from terminal.saudade import CHART_GROUPS, INTERVALS
+        u = self.ctx.universe
+        st = self.cfg.get_path("strategies", {}) or {}
+        return clean({"grupper": {g: [{"ticker": t, "namn": u.name(t)} for t in ts] for g, ts in CHART_GROUPS.items()},
+                      "tidsramar": INTERVALS, "demo": self.ctx.demo,
+                      "risk_per_affar": {k: (v or {}).get("risk_per_trade") for k, v in st.items()
+                                         if isinstance(v, dict) and "risk_per_trade" in v},
+                      "server_tid": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds")})
+
+    def proposals(self, q) -> dict:
+        """Förslag att agera på: bara KÖP/SÄLJ som agent 01 godkänt, samt BEVAKA."""
+        from terminal.saudade import proposals
+        return clean({"ts": self._latest("signal.proposal").get("ts"),
+                      **proposals(self.signals({})["signaler"], self.cfg)})
+
+    def calendar(self, q) -> dict:
+        from terminal.saudade import CHART_TICKERS, calendar
+        return clean(calendar(self.store, CHART_TICKERS))
+
+    def expect(self, q) -> dict:
+        from terminal.saudade import expectations
+        return clean(expectations(self.store, self.cfg, q.get("ticker", ["NQ=F"])[0]))
+
+    def instruments(self, q) -> dict:
+        from terminal.saudade import instrument_cards, movers, pair_table
+        return clean({"kort": instrument_cards(self.store, self.ctx.universe), "par": pair_table(self.store, self.bus),
+                      "rorelser": movers(self.store, self.bus)})
+
+    def alerts(self, q) -> dict:
+        """Volymlarm (multipel mot 20-dagarssnitt och z-värde) för Signaler-sidan."""
+        from terminal.saudade import volume_alerts
+        return clean({"volymlarm": volume_alerts(self.store, self.bus)})
+
+    def macrokeys(self, q) -> dict:
+        """Nyckeltal USA/SE och räntekurvor 2/5/10 år."""
+        from terminal.saudade import macro_keys
+        return clean(macro_keys(self.store))
+
+    def facit(self, q) -> dict:
+        from terminal.saudade import facit
+        return clean(facit(self.store))
 
     def symbols(self, q) -> dict:
         u = self.ctx.universe
@@ -293,7 +342,10 @@ class Api:
 ROUTES = {"/api/overview": "overview", "/api/signals": "signals", "/api/bars": "bars", "/api/macro": "macro",
           "/api/market": "market", "/api/news": "news", "/api/insider": "insider", "/api/journal": "journal",
           "/api/logs": "logs", "/api/reports": "reports", "/api/symbols": "symbols", "/api/coverage": "coverage", "/api/outlooks": "outlooks",
-          "/api/relevance": "relevance", "/api/analyses": "analyses", "/api/datastatus": "datastatus"}
+          "/api/relevance": "relevance", "/api/analyses": "analyses", "/api/datastatus": "datastatus",
+          "/api/meta": "meta", "/api/proposals": "proposals", "/api/calendar": "calendar", "/api/expect": "expect",
+          "/api/instruments": "instruments", "/api/facit": "facit", "/api/alerts": "alerts",
+          "/api/macrokeys": "macrokeys"}
 
 
 def make_handler(api: Api, token: str):

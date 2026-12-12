@@ -13,20 +13,20 @@ from pathlib import Path
 import pandas as pd
 
 from core.base_agent import Context
+from .saudade import CARD_TICKERS, CHART_TICKERS, INTERVALS
 from .server import STATIC, Api, clean
 
 log = logging.getLogger("terminal.export")
-INTERVALS = ["5m", "60m", "4h", "1d", "1wk"]
+MARKER = "<script>/*STATIC_DATA*/</script>"
+ENDPOINTS = ("overview", "signals", "market", "journal", "reports", "symbols", "relevance", "analyses", "datastatus",
+             "outlooks", "meta", "proposals", "calendar", "instruments", "facit", "alerts", "macrokeys")
 
 
 def build_static(ctx: Context) -> dict:
     api = Api(ctx)
     D: dict = {}
-    for path, method in (("/api/overview", "overview"), ("/api/signals", "signals"), ("/api/market", "market"),
-                         ("/api/journal", "journal"), ("/api/logs", "logs"), ("/api/reports", "reports"),
-                         ("/api/symbols", "symbols"), ("/api/coverage", "coverage"),
-                         ("/api/relevance", "relevance"), ("/api/analyses", "analyses"),
-                         ("/api/datastatus", "datastatus"), ("/api/outlooks", "outlooks")):
+    for method in ENDPOINTS:
+        path = f"/api/{method}"
         try:
             D[path] = getattr(api, method)({})
         except Exception as e:  # noqa: BLE001 – en trasig panel ska inte stoppa exporten
@@ -40,9 +40,17 @@ def build_static(ctx: Context) -> dict:
     for s in base.get("serier", []):
         m = api.macro({"serie": [s["series_id"]], "ar": ["20"]})
         D["macro_series"][s["series_id"]] = {"namn": m.get("namn"), "data": m.get("data", [])}
-    # kursdata: huvudinstrument i alla tidsramar, aktier med signal/kandidat/topplista på dagsnivå
+    # "Vad kan vi förvänta oss" per instrument i grafens väljare
+    D["expect"] = {}
+    for t in CHART_TICKERS:
+        try:
+            D["expect"][t] = api.expect({"ticker": [t]})
+        except Exception as e:  # noqa: BLE001
+            log.warning("Export expect %s misslyckades: %s", t, e)
+    # kursdata: grafens instrument, marknadskorten och huvudinstrument i alla tidsramar,
+    # aktier med signal/kandidat/topplista på dagsnivå
     D["bars"] = {}
-    for t in ctx.universe.instruments:
+    for t in dict.fromkeys([*CHART_TICKERS, *CARD_TICKERS, *ctx.universe.instruments]):
         for iv in INTERVALS:
             b = api.bars({"ticker": [t], "interval": [iv], "n": ["600"]})
             if b.get("bars"):
@@ -53,7 +61,7 @@ def build_static(ctx: Context) -> dict:
         stocks |= {x["ticker"] for x in lst}
     stocks |= {a["ticker"] for a in D["insider"][:50]}
     for t in sorted(stocks):
-        if t in ctx.universe.instruments:
+        if t in ctx.universe.instruments or t in CHART_TICKERS or t in CARD_TICKERS:
             continue
         b = api.bars({"ticker": [t], "interval": ["1d"], "n": ["400"]})
         if b.get("bars"):
@@ -67,10 +75,10 @@ def export_terminal(ctx: Context, out: Path) -> dict:
     data = build_static(ctx)
     js = json.dumps(data, ensure_ascii=False, allow_nan=False, separators=(",", ":"), default=str)
     js = js.replace("</", "<\\/")                      # får inte avsluta <script>-taggen
-    html = STATIC.read_text(encoding="utf-8").replace(
-        "<script>\nconst TABS", f"<script>window.STATIC_DATA={js};</script>\n<script>\nconst TABS", 1)
-    if "window.STATIC_DATA" not in html:
-        raise RuntimeError("Kunde inte bädda in data i terminal/index.html")
+    tpl = STATIC.read_text(encoding="utf-8")
+    if MARKER not in tpl:
+        raise RuntimeError("Kunde inte bädda in data i terminal/index.html (markören saknas)")
+    html = tpl.replace(MARKER, f"<script>window.STATIC_DATA={js};</script>", 1)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     mb = out.stat().st_size / 1e6

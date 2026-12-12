@@ -48,21 +48,25 @@ beskrivning. Standardvärdena (stopp bortom veken, mål 2R/3R) ändrar du i `con
 | Google News, Fed RSS | nyheter, geopolitik | nej |
 | Gmail SMTP / ntfy | e-post och push-notiser | applösenord |
 
-## Terminalen
-En lokal webbpanel som visar allt agenterna gör. Den uppdateras automatiskt var 30:e sekund.
+## Terminalen (Saudade)
+En fristående webbsida (en enda HTML-fil, inga externa bibliotek eller typsnitt) som visar agenternas underlag.
+I serverläge hämtas nytt underlag varje minut; i molnet exporteras den som ögonblicksbild (`export-terminal`).
 ```
 python main.py terminal            # bara terminalen  -> http://localhost:8050
 python main.py daemon --terminal   # agenterna dygnet runt + terminalen
 ```
-Flikar (mobil först, mörkt och ljust tema):
-**Idag** (status, *Mest aktuella just nu* – topp 15 efter aktualitetspoäng med skäl, att agera på,
-bevakas, viktiga nyheter, volymlarm, makroflaggor) · **Signaler** (förslag som kort med skäl och
-riskmanagerns invändningar) · **Diagram** (5m/1h/4h/dag/vecka med likviditetsnivåer, affärer,
-stopp och mål; nyp/scrolla för att zooma, dra för att panorera) · **Marknad** (instrument, makro,
-kalender, bredd, **Outlooks** – konsensus, vyer och track record – och alla aktier sorterade efter aktualitet) · **Nyheter** (HIGH/MID per ticker
-och insynshandel) · **Rapporter** (sammanfattningen direkt med knapp till den omfattande analysen,
-dags- och veckoanalysen samt arkivet) · **Mer** (facit,
-datatäckning, logg).
+Huvudet visar tid för senaste hämtning och en statuspunkt (*Data aktuell* / *Data fördröjd*, samma
+färskhetslogik som riskmanagern). Sidor (på mobil: bottenmeny med Mer för Outlooks och Rapporter):
+**Översikt** (egen canvasgraf 5m/1H/4H/Dag/Vecka med likviditetsnivåer ur `strategy/liquidity.py` –
+otestad, svept med SVEP, brutna döljs – E-markörer där toppar/bottnar sammanfaller med makro, rapporter
+och HIGH-nyheter, marknadsstatus; *Förslag att agera på* (bara godkända av agent 01 samt BEVAKA);
+makrokalender och nyheter; *Vad kan vi förvänta oss* för vecka/månad/kvartal) · **Signaler** (mest
+aktuella, alla signaler med status, volymlarm med z-värde, insynshandel) · **Marknad** (sök, instrumentkort,
+SMT-par och korrelation, största rörelser) · **Makro** (nyckeltal USA/SE, räntekurvor 2/5/10 år, kommande
+14 dagar) · **Outlooks** (konsensus, vyer, träffsäkerhet) · **Rapporter** (sammanfattning, omfattande analys,
+arkiv och facit). Valt instrument, tidsram och flikar sparas i webbläsaren (localStorage).
+Agentstatus, logg och datatäckning finns kvar i API:t (`/api/overview`, `/api/logs`, `/api/coverage`) men
+visas inte i gränssnittet.
 
 ### Dags- och veckoanalys
 Varje analys har fyra avsnitt: **Vad rörde marknaden** (huvudinstrument, Mag7, bredd per sektor,
@@ -131,7 +135,7 @@ Alla agenter arbetar på samma databas, som fylls bakåt i tiden vid start och s
 | Prognoser | – | sparas varje månad och jämförs mot utfallet |
 | Signaler | backtest på all historik | facit-journal; riskmanagern väger in hur strategin går i verkligheten |
 
-Fliken Översikt → *Datatäckning* visar exakt hur långt bakåt varje källa går just nu.
+`/api/coverage` (serverläget) visar exakt hur långt bakåt varje källa går just nu.
 
 ## Kom igång
 
@@ -177,8 +181,8 @@ Notiserna går till e-post (`EMAIL_TO` i `.env`). För push till mobilen install
 stoppas alla Yahoo-anrop och spärren sparas i databasen (30 min, sedan 60, 120 … högst 4 h; ett lyckat anrop
 återställer). Under spärren hämtas 5m/60m-staplar för BTC-USD/ETH-USD från Coinbase och för QQQ/SPY från
 Twelve Data (`TWELVEDATA_API_KEY`). Terminskontrakt och index har ingen reservkälla och blir gamla – då avvisar
-riskmanagern strategi 1-signaler vars 5m-data är äldre än 30 min under handelstid. Terminalens *Idag* visar
-**Datastatus** (ålder och källa per instrument) och när spärren släpper.
+riskmanagern strategi 1-signaler vars 5m-data är äldre än 30 min under handelstid. Terminalens statuspunkt
+visar *Data fördröjd* när något instrument under handelstid har gammal data (`/api/datastatus` har detaljerna).
 
 **Demoläget** (`--demo`) använder `data/demo.db`, `reports_demo/` och `logs_demo/` och rör aldrig `data/agents.db`.
 `cloud-run` vägrar köra i demoläge.
