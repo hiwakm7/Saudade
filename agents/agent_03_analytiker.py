@@ -41,11 +41,20 @@ class Agent03Analytiker(BaseAgent):
     def step(self) -> dict:
         vol = self._volume_alerts()                       # var 5:e minut
         rel = self._relevance()                           # aktualitetsrankning varje körning
+        ol = self._outlooks()                             # institutionella outlooks mot utfallet varje körning
         if not self.store.job_due("03:analys", 1):        # full analys en gång i timmen
-            return {"volymlarm": len(vol), "aktualitet_topp": rel}
+            return {"volymlarm": len(vol), "aktualitet_topp": rel, "outlooks": ol}
         res = self._full_analysis()
         self.store.job_done("03:analys")
-        return {**res, "volymlarm": len(vol), "aktualitet_topp": rel}
+        return {**res, "volymlarm": len(vol), "aktualitet_topp": rel, "outlooks": ol}
+
+    def _outlooks(self) -> dict:
+        from analysis.outlooks import evaluate
+        try:
+            return evaluate(self.store)
+        except Exception as e:  # noqa: BLE001 – outlooks får aldrig stoppa analysen
+            self.log.warning("Utvärdering av outlooks misslyckades: %s", e)
+            return {"fel": str(e)}
 
     # ------------------------------------------------------------ aktualitet
     def _relevance(self) -> list[str]:

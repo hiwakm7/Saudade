@@ -268,6 +268,12 @@ class Api:
                       "sammanfattning": self.store.kv_get("rapport:sammanfattning"),
                       "filer": self.store.kv_get("rapport:filer") or {}})
 
+    def outlooks(self, q) -> dict:
+        """Institutionella outlooks: konsensus per fokusinstrument, vyer och track record (fliken Marknad)."""
+        from analysis.market_data import focus_list
+        from analysis.outlooks import api_payload
+        return clean(api_payload(self.store, focus_list(self.ctx.config)))
+
     def datastatus(self, q) -> dict:
         """Ålder och källa för 5m-data per huvudinstrument + när Yahoo-spärren upphör (fliken Idag)."""
         from core import freshness
@@ -286,7 +292,7 @@ class Api:
 
 ROUTES = {"/api/overview": "overview", "/api/signals": "signals", "/api/bars": "bars", "/api/macro": "macro",
           "/api/market": "market", "/api/news": "news", "/api/insider": "insider", "/api/journal": "journal",
-          "/api/logs": "logs", "/api/reports": "reports", "/api/symbols": "symbols", "/api/coverage": "coverage",
+          "/api/logs": "logs", "/api/reports": "reports", "/api/symbols": "symbols", "/api/coverage": "coverage", "/api/outlooks": "outlooks",
           "/api/relevance": "relevance", "/api/analyses": "analyses", "/api/datastatus": "datastatus"}
 
 

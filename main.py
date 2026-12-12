@@ -12,6 +12,8 @@
     python main.py daemon --terminal   # agenterna dygnet runt + terminalen
     python main.py cloud-run           # EN körning i Claude Code i molnet (hämtar/sparar tillstånd på grenen data-state)
     python main.py export-terminal     # terminalen som fristående fil: site/index.html
+    python main.py outlook-status      # filer i outlooks/inkorg som inte importerats
+    python main.py outlook-import F    # validera och importera vyer (JSON, se outlooks/INSTRUKTION.md)
     Lägg till --demo för syntetisk data utan nätverk. Demoläget använder data/demo.db, reports_demo/ och
     logs_demo/ – aldrig data/agents.db. cloud-run vägrar köra med --demo.
 """
@@ -19,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
 from agents import AGENTS
 from agents.agent_04_drift import PIPELINE, Supervisor
@@ -27,6 +30,9 @@ from core.bus import MessageBus
 from core.config import load_config
 from core.logging_setup import setup_logging
 from core.storage import Storage
+
+OUTLOOK_INBOX = Path(__file__).resolve().parent / "outlooks" / "inkorg"
+OUTLOOK_ARCHIVE = Path(__file__).resolve().parent / "outlooks" / "vyer"
 
 
 def load_dotenv(path=None) -> None:
@@ -71,10 +77,15 @@ def main(argv=None) -> int:
     sub.add_parser("status")
     sub.add_parser("kontroll")
     sub.add_parser("export-terminal")
+    sub.add_parser("outlook-status", help="lista filer i outlooks/inkorg som inte importerats")
+    oi = sub.add_parser("outlook-import", help="validera och importera vyer (JSON enligt outlooks/INSTRUKTION.md)")
+    oi.add_argument("fil")
     c = sub.add_parser("cloud-run")
     c.add_argument("--no-push", action="store_true", help="spara inte tillståndet till GitHub (för test)")
     args = ap.parse_args(argv)
     state_info = None
+    if args.cmd in ("outlook-status", "outlook-import") and not args.demo:
+        _restore_if_missing(args)                     # nytt moln-container: hämta databasen från data-state först
     if args.cmd == "cloud-run":                       # hämta databasen INNAN något öppnar den
         from core.config import PROJECT_ROOT
         from core.state import DemoDataError, assert_no_demo, repo_root, restore_state
@@ -138,6 +149,26 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "cloud-run":
         return cloud_run(ctx, state_info, push=not args.no_push)
+    if args.cmd == "outlook-status":
+        from analysis.outlooks import inbox_status
+        rows = inbox_status(ctx.store, OUTLOOK_INBOX)
+        new = [r for r in rows if not r["importerad"]]
+        for r in rows:
+            print(f"{'NY       ' if not r['importerad'] else 'importerad'}  {r['fil']}  "
+                  f"(sha256 {r['sha256'][:12]}…{', ' + str(r['antal_vyer']) + ' vyer' if r['importerad'] else ''})")
+        print(f"\n{len(new)} nya av {len(rows)} filer i {OUTLOOK_INBOX}."
+              + (" Läs dem enligt outlooks/INSTRUKTION.md och kör outlook-import." if new else ""))
+        return 0
+    if args.cmd == "outlook-import":
+        from analysis.outlooks import evaluate, import_file
+        try:
+            res = import_file(ctx.store, Path(args.fil), OUTLOOK_INBOX, archive=OUTLOOK_ARCHIVE)
+        except (ValueError, OSError) as e:
+            print(f"FEL: {e}", file=sys.stderr)
+            return 1
+        res["utvardering"] = evaluate(ctx.store)
+        print(res)
+        return 0
     if args.cmd == "kontroll":
         from core.healthcheck import run_checks
         from core.http import make_session
@@ -148,6 +179,28 @@ def main(argv=None) -> int:
     return 1
 
 
+def _restore_if_missing(args) -> None:
+    from core.config import PROJECT_ROOT
+    from core.state import repo_root, restore_state
+    cfg0 = load_config(args.config)
+    db = cfg0.path("general.db_path")
+    if not Path(db).exists():
+        try:
+            print(f"Tillstånd: {restore_state(repo_root(PROJECT_ROOT), db)}")
+        except Exception as e:  # noqa: BLE001
+            print(f"Tillstånd: kunde inte återställa: {e}")
+
+
+def _reimport_outlooks(ctx) -> dict:
+    """Vyer som importerats i denna container före cloud-run läses in igen efter återställningen."""
+    from analysis.outlooks import reimport_archive
+    try:
+        res = reimport_archive(ctx.store, OUTLOOK_ARCHIVE, OUTLOOK_INBOX) if OUTLOOK_ARCHIVE.exists() else []
+    except Exception as e:  # noqa: BLE001
+        return {"fel": f"{type(e).__name__}: {e}"}
+    return {"importerade": sum(r.get("status") == "importerad" for r in res), "filer": len(res)}
+
+
 def cloud_run(ctx, state_info, push: bool = True) -> int:
     """En komplett körning i molnet: agenterna → ev. veckorapport → terminal → spara tillstånd."""
     import json
@@ -155,6 +208,7 @@ def cloud_run(ctx, state_info, push: bool = True) -> int:
     from core.state import repo_root, save_state
     from terminal.export import export_terminal
     print(f"Tillstånd: {state_info}")
+    outlooks = _reimport_outlooks(ctx)
     results = [AGENTS[aid](ctx).run() for aid in PIPELINE]
     sup = Supervisor(ctx, AGENTS)
     weekly = None
@@ -185,6 +239,7 @@ def cloud_run(ctx, state_info, push: bool = True) -> int:
                                 for m in ctx.bus.recent("signal.approved", since=since)],
         "volymlarm_senaste_2h": sum(len(m.payload.get("larm", [])) for m in ctx.bus.recent("volume.alert", since=since)),
         "datafel": _datafel_summary(ctx),
+        "outlooks": outlooks,
         "terminal": exp, "tillstand": saved,
     }
     print("\n=== SAMMANFATTNING ===\n" + json.dumps(summary, ensure_ascii=False, indent=1, default=str))

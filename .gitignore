@@ -11,3 +11,6 @@ state/
 __pycache__/
 .pytest_cache/
 *.pyc
+
+# JSON med vyer som Claude skrivit ur outlooks/inkorg (läses in igen av cloud-run)
+outlooks/vyer/

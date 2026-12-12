@@ -26,7 +26,7 @@ def build_static(ctx: Context) -> dict:
                          ("/api/journal", "journal"), ("/api/logs", "logs"), ("/api/reports", "reports"),
                          ("/api/symbols", "symbols"), ("/api/coverage", "coverage"),
                          ("/api/relevance", "relevance"), ("/api/analyses", "analyses"),
-                         ("/api/datastatus", "datastatus")):
+                         ("/api/datastatus", "datastatus"), ("/api/outlooks", "outlooks")):
         try:
             D[path] = getattr(api, method)({})
         except Exception as e:  # noqa: BLE001 – en trasig panel ska inte stoppa exporten

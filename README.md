@@ -59,8 +59,9 @@ Flikar (mobil först, mörkt och ljust tema):
 bevakas, viktiga nyheter, volymlarm, makroflaggor) · **Signaler** (förslag som kort med skäl och
 riskmanagerns invändningar) · **Diagram** (5m/1h/4h/dag/vecka med likviditetsnivåer, affärer,
 stopp och mål; nyp/scrolla för att zooma, dra för att panorera) · **Marknad** (instrument, makro,
-kalender, bredd och alla aktier – sorterade efter aktualitet) · **Nyheter** (HIGH/MID per ticker
-och insynshandel) · **Rapporter** (dags- och veckoanalysen samt arkivet) · **Mer** (facit,
+kalender, bredd, **Outlooks** – konsensus, vyer och track record – och alla aktier sorterade efter aktualitet) · **Nyheter** (HIGH/MID per ticker
+och insynshandel) · **Rapporter** (sammanfattningen direkt med knapp till den omfattande analysen,
+dags- och veckoanalysen samt arkivet) · **Mer** (facit,
 datatäckning, logg).
 
 ### Dags- och veckoanalys
@@ -73,6 +74,38 @@ invändningar; BEVAKA med exakt trigger; öppna poster i facit-journalen) · **M
 Allt bygger på data i databasen; saknas något står det så. Scenarier är villkor, inte prognoser.
 Dagsrapporten sparas som `reports/dagsrapport_ÅÅÅÅ-MM-DD.html` och notisen länkar till
 `[report].public_url`. Veckoanalysen ligger överst i veckorapporten.
+
+### Två rapportversioner (dagsrapport och veckorapport)
+Både dagsrapporten (vardagar efter 22:00) och veckorapporten (söndag) skriver två filer:
+* **Omfattande analys** – `reports/analys_<dag|vecka>_ÅÅÅÅ-MM-DD.html`, med innehållsförteckning och
+  diagram inbäddade: Marknaden i stort → Price action och nivåer → Strategierna → Säsongsmönster →
+  Reaktioner på makrohändelser och rapporter → Historiska rörelser och analogier → Makroekonomi →
+  Jämförelser och korrelationer → Institutionella outlooks → Så agerar vi → Mest aktuella.
+* **Sammanfattning – vad kan vi förvänta oss** – `reports/sammanfattning_ÅÅÅÅ-MM-DD.html`, bara tre
+  avsnitt (kommande vecka, månad, kvartal): per fokusinstrument statistiskt intervall ±1σ/±2σ,
+  historiskt säsongsmönster, institutionell konsensus och trend/regim, plus schemalagda händelser
+  och vad som skulle ändra bilden.
+
+Notisen (ntfy/e-post, under 3 500 tecken) innehåller sammanfattningens nyckelpunkter och länkar till
+båda filerna. Fokusinstrumenten står i `[reports].fokus`. Regler för texten: alla tal kommer ur
+databasen, historisk statistik visas som historik med n och period, underlag under 8 observationer
+markeras, och intervallen från realiserad volatilitet är statistiska – inte prognoser.
+
+Analysunderlaget finns i `analysis/`: `seasonality.py` (månad, vecka, veckodag, OPEX-vecka),
+`event_study.py` (reaktion på KPI/NFP/FOMC och Mag7-rapporter), `history_stats.py` (fördelningar,
+percentiler, volregim, nedgång, analogier), `price_action.py`, `expected_range.py` och `charts.py`.
+
+### Institutionella outlooks
+Lägg bankers och förvaltares outlooks (PDF/txt/md) i `outlooks/inkorg/`. Claude läser dem enligt
+`outlooks/INSTRUKTION.md` och importerar vyerna:
+```
+python main.py outlook-status              # filer som inte importerats (SHA-256, originalen får ligga kvar)
+python main.py outlook-import vyer.json    # validera och importera till tabellen outlook_views
+```
+Varje körning jämförs vyerna med utfallet (slutgiltigt när horisonten passerats, delvis för vyer äldre
+än 30 dagar). Vikt per institution och tillgångsklass = (träffar + 2) / (utvärderade + 4). Konsensus
+per tillgång och horisont är viktat medel av riktning och kursmål. Agent 01 lägger en NOTERING när ett
+godkänt förslag går emot minst tre institutioner med vikt över 0,55.
 
 ### Aktualitetspoäng (0–100)
 Summan av vikterna i `[relevance]`: ny godkänd signal 40, BEVAKA 20, volymlarm 10 × gånger normalt
@@ -118,7 +151,8 @@ Du får notis om:
 * **ovanlig volym** i någon av dina symboler: dagens volym ≥ 2,5× normalt för alla bolag, och för
   huvudinstrumenten även intradag (≥ 3× normalt vid samma klockslag, eller en 5-minutersspik ≥ 6×)
 * **nya köp-/säljsignaler** som passerat riskgranskningen, med entry, stopp och mål
-* **dagsrapporten** vardagar efter 22:00: tre drivkrafter, tre punkter framåt, åtgärder och länk
+* **dagsrapporten** vardagar efter 22:00: sammanfattningens nyckelpunkter (vecka/månad/kvartal) och
+  länkar till sammanfattningen och den omfattande analysen
 * **större insynsaffärer** i bevakade bolag (≥ 1 M USD / 5 M SEK)
 
 Notiserna går till e-post (`EMAIL_TO` i `.env`). För push till mobilen installerar du appen
@@ -181,7 +215,9 @@ Datorn måste vara igång: använd en server, NAS, Raspberry Pi eller molnmaskin
 python main.py run | daemon [--terminal] | terminal | cloud-run | export-terminal | status | kontroll | testmejl
 python main.py agent 05
 python main.py veckorapport [--skicka]
-python main.py dagsrapport [--skicka]     # dagens marknadsanalys -> reports/dagsrapport_ÅÅÅÅ-MM-DD.html
+python main.py dagsrapport [--skicka]     # dagsrapport_ + analys_dag_ + sammanfattning_ÅÅÅÅ-MM-DD.html
+python main.py outlook-status             # nya filer i outlooks/inkorg/
+python main.py outlook-import <fil.json>  # importera vyer (se outlooks/INSTRUKTION.md)
 ```
 
 ## Viktiga begränsningar

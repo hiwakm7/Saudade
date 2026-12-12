@@ -45,6 +45,8 @@ class Agent01Riskmanager(BaseAgent):
         regime = self._macro_regime(macro, analysis)
         reviews = [self._review(s, analysis.get("tillgangar", {}).get(s["ticker"], {}), regime)
                    for s in (sig_msg.payload["signals"] if sig_msg else [])]
+        for r in reviews:
+            self._consensus_note(self.store, r)
         strategy_critique = self._strategy_critique(reviews)
 
         hard = sum(1 for f in framework + quality if f["niva"] == HARD)
@@ -272,6 +274,23 @@ class Agent01Riskmanager(BaseAgent):
                 "signaltid": s.get("signaltid"),
                 "max_positionsstorlek": round(size if final in ("KÖP", "SÄLJ") and (final == "KÖP" or short_ok) else 0.0, 4),
                 "invandningar": objections}
+
+    @staticmethod
+    def _consensus_note(store, review: dict, now=None) -> None:
+        """NOTERING (inte invändning) när ett godkänt förslag går emot stark institutionell konsensus:
+        minst tre institutioner med vikt > 0,55 vars gällande vy pekar åt andra hållet."""
+        if review.get("beslut") != "GODKÄND" or review.get("slutligt_forslag") not in ("KÖP", "SÄLJ"):
+            return
+        try:
+            from analysis.outlooks import opposing_strong
+            names = opposing_strong(store, review["ticker"], review["slutligt_forslag"], now)
+        except Exception:  # noqa: BLE001 – outlooks är ett tillägg och får aldrig stoppa granskningen
+            return
+        if names:
+            mot = "NED" if review["slutligt_forslag"] == "KÖP" else "UPP"
+            review.setdefault("invandningar", []).append(_o(NOTE, (
+                f"Går emot stark institutionell konsensus ({mot}): {', '.join(names)} – vikt över 0,55 "
+                f"efter träffsäkerhet. Beslutsunderlag, inte en invändning.")))
 
     def _stale_data(self, s: dict) -> str | None:
         """HÅRD invändning om intradags-/timdata (instrument + SMT-par) är för gammal under handelstid."""

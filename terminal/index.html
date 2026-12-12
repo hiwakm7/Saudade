@@ -194,6 +194,13 @@ pre.log{font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white
           <select id="k-ar" aria-label="År"><option value="2">2 år</option><option value="5">5 år</option><option value="10" selected>10 år</option><option value="20">20 år</option></select></div>
         <canvas id="k-canvas" height="280"></canvas></div>
     </div>
+    <h2 class="sec">Outlooks</h2>
+    <div class="card"><h3>Konsensus per fokusinstrument</h3><div class="tablewrap"><table id="o-kons"></table></div>
+      <p class="muted small">Viktat medel av institutionernas gällande vyer. Vikt = (träffar + 2) / (utvärderade + 4). Institutionernas vyer – inte våra prognoser.</p></div>
+    <div class="grid" style="margin-top:16px">
+      <div class="card"><h3>Track record per institution</h3><div class="tablewrap"><table id="o-tr"></table></div></div>
+      <div class="card span2"><h3>Vyer</h3><div class="tablewrap scroll"><table id="o-vyer"></table></div></div>
+    </div>
     <h2 class="sec">Aktier</h2>
     <button class="btn" id="m-show">Visa alla aktier</button>
     <div id="m-stocks" style="display:none;margin-top:12px">
@@ -527,7 +534,17 @@ async function loadMarknad(){
   table("m-breadth",[["Index",r=>esc({sp500:"S&P 500",nasdaq100:"Nasdaq 100",omxs30:"OMXS30"}[r.k]||r.k)],["Bolag",r=>r.antal,"n"],
     ["Över SMA200",r=>nf(r.andel_over_sma200*100,0)+" %","n"],["Median 1 mån",r=>pct(r.median_avk_1m),"n"]],Object.entries(d.bredd||{}).map(([k,v])=>({k,...v})));
   const sel=$("k-serie");if(!sel.options.length&&(mac.serier||[]).length){sel.innerHTML=mac.serier.map(s=>`<option value="${esc(s.series_id)}" ${s.series_id=="DGS10"?"selected":""}>${esc(s.name)} (${esc(s.source)})</option>`).join("")}
-  loadMakroSerie();renderMk()}
+  loadMakroSerie();renderMk();loadOutlooks()}
+async function loadOutlooks(){const o=await api("/api/outlooks");const H=["vecka","manad","kvartal","ar"];
+  const kc=c=>c?`<b>${esc(c.riktning_text||c.riktning)}</b>${c.kursmal!=null?` · mål ${nf(c.kursmal,pd(c.kursmal))}`:""}<br><span class="muted small">${c.n_institutioner} inst.: ${esc((c.institutioner||[]).join(", "))}</span>`:"–";
+  table("o-kons",[["Instrument",r=>`<b>${esc(r.ticker)}</b>`],["Vecka",r=>kc(r.vecka),"wrap"],["Månad",r=>kc(r.manad),"wrap"],["Kvartal",r=>kc(r.kvartal),"wrap"],["År",r=>kc(r.ar),"wrap"]],
+    o.konsensus||[],{empty:"Inga gällande outlooks. Lägg dokument i outlooks/inkorg/ – se outlooks/INSTRUKTION.md."});
+  table("o-tr",[["Institution","institution"],["Klass","klass"],["Vyer",r=>r.vyer,"n"],["Utvärderade",r=>`${r.utvarderade} (${r.slutgiltiga} slutg.)`,"n",r=>r.utvarderade],
+    ["Träff",r=>r.traffsakerhet==null?"–":nf(r.traffsakerhet*100,0)+" %","n",r=>r.traffsakerhet],["Medelfel",r=>r.medelfel==null?"–":nf(r.medelfel*100,1)+" %","n",r=>r.medelfel],["Vikt",r=>nf(r.vikt,2),"n",r=>r.vikt]],
+    o.track_record||[],{empty:"Inga vyer importerade ännu."});
+  table("o-vyer",[["Publicerad","publicerad"],["Institution","institution"],["Tillgång",r=>`<b>${esc(r.tillgang)}</b>`],["Typ","typ"],["Riktning",r=>`<span class="tag ${r.riktning=="UPP"?"KÖP":r.riktning=="NED"?"SÄLJ":""}">${esc(r.riktning)}</span>`],
+    ["Värde",r=>r.varde==null?"–":nf(r.varde,2)+" "+esc(r.enhet||""),"n",r=>r.varde],["Horisont","horisont_slut"],["Status",r=>esc(r.status)+(r.traff==null?"":r.traff?" ✓":" ✗")],
+    ["Sammanfattning",r=>esc(r.sammanfattning)+(r.sida?` <span class="muted small">(${esc(r.dokument)} s. ${r.sida})</span>`:""),"wrap"]],o.vyer||[],{empty:"Inga vyer."})}
 async function loadMakroSerie(){const sel=$("k-serie");if(!sel.value){drawLines("k-canvas",[]);return}
   const d=await api(`/api/macro?serie=${encodeURIComponent(sel.value)}&ar=${$("k-ar").value}`);drawLines("k-canvas",[{namn:d.namn||"",data:d.data||[]}])}
 function renderMk(){if($("m-stocks").style.display=="none")return;const f=$("m-filter").value.toLowerCase();
