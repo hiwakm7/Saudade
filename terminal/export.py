@@ -18,6 +18,7 @@ from .server import STATIC, Api, clean
 
 log = logging.getLogger("terminal.export")
 MARKER = "<script>/*STATIC_DATA*/</script>"
+DATA_TAG = '<script type="application/json" id="static-data">'
 ENDPOINTS = ("overview", "signals", "market", "journal", "reports", "symbols", "relevance", "analyses", "datastatus",
              "outlooks", "meta", "proposals", "calendar", "instruments", "facit", "alerts", "macrokeys")
 
@@ -34,12 +35,7 @@ def build_static(ctx: Context) -> dict:
             D[path] = {}
     D["news"] = api.news({"n": ["3000"]}).get("nyheter", [])
     D["insider"] = api.insider({"dagar": ["365"]}).get("affarer", [])
-    base = api.macro({})
-    D["macro_base"] = {k: v for k, v in base.items() if k != "data"}
-    D["macro_series"] = {}
-    for s in base.get("serier", []):
-        m = api.macro({"serie": [s["series_id"]], "ar": ["20"]})
-        D["macro_series"][s["series_id"]] = {"namn": m.get("namn"), "data": m.get("data", [])}
+    # Makroserierna (/api/macro) bäddas inte in: terminalen visar makro via /api/macrokeys och /api/calendar.
     # "Vad kan vi förvänta oss" per instrument i grafens väljare
     D["expect"] = {}
     for t in CHART_TICKERS:
@@ -66,9 +62,29 @@ def build_static(ctx: Context) -> dict:
         b = api.bars({"ticker": [t], "interval": ["1d"], "n": ["400"]})
         if b.get("bars"):
             D["bars"][f"{t}|1d"] = b
+    for b in D["bars"].values():                       # kompaktare data: heltal för tid, 4 decimaler för pris
+        b["bars"] = [_compact_bar(r) for r in b.get("bars", [])]
     D["meta"] = {"skapad": pd.Timestamp.now(tz="Europe/Stockholm").strftime("%Y-%m-%d %H:%M"),
                  "demo": ctx.demo}
     return clean(D)
+
+
+def _compact_bar(r: list) -> list:
+    """[t, o, h, l, c, v] utan flyttalsbrus – samma värden som visas i grafen, mindre fil och snabbare tolkning."""
+    if not r:
+        return r
+    t, *px = r
+    v = px.pop() if len(px) >= 5 else None
+    out = [int(t)] + [None if x is None else round(float(x), 4) for x in px]
+    if len(r) >= 6:
+        out.append(None if v is None else (int(round(v)) if abs(v) >= 100 else round(float(v), 3)))
+    return out
+
+
+def read_static(html: str) -> dict:
+    """Läser tillbaka den inbäddade ögonblicksbilden ur en exporterad index.html (används av tester)."""
+    a = html.index(DATA_TAG) + len(DATA_TAG)
+    return json.loads(html[a:html.index("</script>", a)])
 
 
 def export_terminal(ctx: Context, out: Path) -> dict:
@@ -78,7 +94,9 @@ def export_terminal(ctx: Context, out: Path) -> dict:
     tpl = STATIC.read_text(encoding="utf-8")
     if MARKER not in tpl:
         raise RuntimeError("Kunde inte bädda in data i terminal/index.html (markören saknas)")
-    html = tpl.replace(MARKER, f"<script>window.STATIC_DATA={js};</script>", 1)
+    # JSON i en datatagg + JSON.parse är betydligt snabbare att tolka än ett lika stort JS-objekt
+    html = tpl.replace(MARKER, f'{DATA_TAG}{js}</script>'
+                               '<script>window.STATIC_DATA=JSON.parse(document.getElementById("static-data").textContent);</script>', 1)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
     mb = out.stat().st_size / 1e6

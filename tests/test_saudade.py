@@ -164,11 +164,10 @@ def test_outlook_consensus_has_shares(demo_ctx):
 
 # ------------------------------------------------------------ export (GitHub Pages)
 def test_static_export_contains_everything(demo_ctx, tmp_path):
-    from terminal.export import ENDPOINTS, export_terminal
+    from terminal.export import ENDPOINTS, export_terminal, read_static
     res = export_terminal(demo_ctx, tmp_path / "site" / "index.html")
     html = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
-    m = re.search(r"window\.STATIC_DATA=(\{.*?\});</script>", html, re.S)
-    data = json.loads(m.group(1).replace("<\\/", "</"))
+    data = read_static(html)
     for e in ENDPOINTS:
         assert f"/api/{e}" in data
     assert set(saudade.CHART_TICKERS) <= set(data["expect"])

@@ -24,16 +24,17 @@ def ctx(tmp_path):
 
 
 def test_export_terminal_is_standalone(ctx, tmp_path):
-    from terminal.export import export_terminal
+    from terminal.export import export_terminal, read_static
     for aid in PIPELINE:
         assert AGENTS[aid](ctx).run().ok
     res = export_terminal(ctx, tmp_path / "site" / "index.html")
     html = (tmp_path / "site" / "index.html").read_text(encoding="utf-8")
-    m = re.search(r"window\.STATIC_DATA=(\{.*?\});</script>", html, re.S)
-    assert m, "STATIC_DATA saknas"
-    data = json.loads(m.group(1).replace("<\\/", "</"))      # giltig JSON (inga NaN)
+    data = read_static(html)                                  # giltig JSON (inga NaN)
+    assert "window.STATIC_DATA=JSON.parse(" in html
     assert "NQ=F|5m" in data["bars"] and "/api/overview" in data
-    assert data["macro_series"] and res["storlek_mb"] < 15
+    assert "/api/macrokeys" in data and "macro_series" not in data and res["storlek_mb"] < 15
+    t, o, h, l, c, v = data["bars"]["NQ=F|5m"]["bars"][-1]   # kompakt: heltalstid, högst 4 decimaler
+    assert isinstance(t, int) and all(round(x, 4) == x for x in (o, h, l, c))
 
 
 def _git(*a, cwd):
