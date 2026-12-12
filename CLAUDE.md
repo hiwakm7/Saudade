@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 135 gröna) | `python -m pytest -q` |
+| Testa (ska ge 140 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -53,5 +53,6 @@ Valfritt: `TWELVEDATA_API_KEY` (reservkälla QQQ/SPY), `EMAIL_TO`, `EMAIL_USER`,
 
 ## Felsökning
 - `kontroll` visar FEL med ProxyError/403 → domänen saknas i miljöns Allowed domains (listan finns i README).
-- En datakälla som fallerar stoppar inte körningen; felet syns i sammanfattningen och i terminalens Logg-flik.
+- En datakälla som fallerar stoppar inte körningen; felet syns i cloud-run-sammanfattningen, i `logs/agents.log` och via ntfy (agentstatus, logg och datatäckning finns bara i backend/API, inte i terminalens UI).
+- Mag7 och ^OMX får extra 5m/60m-staplar enbart för grafen (`[[market.chart_intraday]]`). De hämtas bara inom respektive börs handelstid, så att inga nya staplar kommer utanför handelstid är normalt.
 - Ändra aldrig strategireglerna för att få bort fel – rätta datainsamlingen eller konfigurationen.

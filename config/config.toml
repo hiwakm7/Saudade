@@ -144,6 +144,19 @@ fundamentals_per_run = 60
 first_minutes = 30
 max_minutes   = 240
 
+# Extra 5m- och 60m-staplar enbart för terminalens graf (Mag7 och OMXS30). Påverkar inte strategierna.
+# Hämtas bara på vardagar inom handelstiden + marginal (lokal tid för börsen) för att spara Yahoo-anrop.
+# Saknas staplar helt hämtas historiken en gång oavsett tid (Yahoo ger ~60 dagar 5m och ~2 år 60m).
+[[market.chart_intraday]]
+tickers = ["AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA"]
+tz      = "America/New_York"
+session = ["09:00", "17:15"]
+
+[[market.chart_intraday]]
+tickers = ["^OMX"]
+tz      = "Europe/Stockholm"
+session = ["08:30", "18:30"]
+
 # Reservkällor för 5m/60m-staplar – bara samma instrument, bara när Yahoo är spärrat eller fallerar.
 # Coinbase (BTC-USD, ETH-USD) kräver ingen nyckel. Twelve Data (QQQ, SPY) läser nyckeln från miljövariabeln nedan.
 # Terminskontrakt, index och DX-Y.NYB saknar reservkälla och markeras då bara som gamla.

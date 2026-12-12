@@ -202,12 +202,30 @@ class Agent02Datainsamlare(BaseAgent):
         return "hourly_bars" if interval in ("60m", "1h") else "intraday"
 
     def _job_intraday(self) -> dict:
-        return self._bars(self.cfg.get_path("strategies.s1_intraday.timeframe", "5m"), self._intraday_symbols())
+        interval = self.cfg.get_path("strategies.s1_intraday.timeframe", "5m")
+        syms = self._intraday_symbols()
+        return self._bars(interval, syms + [t for t in self._chart_symbols(interval) if t not in syms])
 
     def _job_hourly_bars(self) -> dict:
         s2 = self.cfg.get_path("strategies.s2_swing.instruments", [])
         pairs = self.cfg.get_path("strategies.smt_pairs", {})
-        return self._bars("60m", list(dict.fromkeys(s2 + [pairs[t] for t in s2 if t in pairs])))
+        syms = list(dict.fromkeys(s2 + [pairs[t] for t in s2 if t in pairs]))
+        return self._bars("60m", syms + [t for t in self._chart_symbols("60m") if t not in syms])
+
+    def _chart_symbols(self, interval: str, now: pd.Timestamp | None = None) -> list[str]:
+        """Extra staplar för terminalens graf ([[market.chart_intraday]]): bara inom börsens handelstid
+        (vardagar, lokal tid) – utom när symbolen saknar staplar helt, då hämtas historiken en gång."""
+        now = now if now is not None else pd.Timestamp.now(tz="UTC")
+        out = []
+        for g in self.cfg.get_path("market.chart_intraday", []) or []:
+            local = now.tz_convert(g.get("tz", "UTC"))
+            start, end = g.get("session", ["00:00", "23:59"])
+            hm = local.strftime("%H:%M")
+            open_now = local.dayofweek < 5 and start <= hm <= end
+            for t in g.get("tickers", []):
+                if open_now or self.ctx.demo or self.store.last_bar_ts(t, interval) is None:
+                    out.append(t)
+        return list(dict.fromkeys(out))
 
     def _job_macro(self) -> dict:
         out = {}
