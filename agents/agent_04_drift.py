@@ -38,10 +38,17 @@ class Agent04Drift(BaseAgent):
         warnings: list[str] = []
         intervals = self.cfg.get_path("ops.intervals_seconds", {})
         hb = self.store.get_heartbeats()
+        # Jämför mot senaste körningen, inte klockan: i molnet körs agenterna bara vid schemalagda körningar
+        # (inte på nätter/helger), så "ingen körning sedan i går kväll" är normalt och inget fel.
+        runs = [pd.Timestamp(x) for x in hb["last_run"].dropna()] if len(hb) else []
         now = pd.Timestamp.now(tz="UTC")
+        ref = max(runs) if runs else now
+        later = set(PIPELINE[PIPELINE.index(self.agent_id) + 1:]) | {self.agent_id} if self.agent_id in PIPELINE else {self.agent_id}
         for r in hb.itertuples():
+            if r.agent in later:                      # körs efter 04 i samma körning (00) eller är 04 själv
+                continue
             limit = 3 * intervals.get(r.agent, 3600) if r.agent != "06" else 8 * 86400
-            if r.last_ok and (now - pd.Timestamp(r.last_ok)).total_seconds() > limit:
+            if r.last_ok and (ref - pd.Timestamp(r.last_ok)).total_seconds() > limit:
                 warnings.append(f"Agent {r.agent} har inte lyckats sedan {r.last_ok}")
             if r.consecutive_failures >= 2:
                 warnings.append(f"Agent {r.agent} har misslyckats {r.consecutive_failures} gånger i rad: {r.last_error}")

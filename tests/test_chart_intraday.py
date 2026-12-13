@@ -64,3 +64,15 @@ def test_strategy_instruments_unchanged(agent):
     s1 = agent.cfg.get_path("strategies.s1_intraday.instruments")
     s2 = agent.cfg.get_path("strategies.s2_swing.instruments")
     assert not set(MAG7) & set(s1) and not set(MAG7) & set(s2)
+
+
+def test_fomc_events_only_decision_days(agent):
+    """FOMC kommer bara från Feds beslutsdagar i config; dagliga FRED-datum rensas bort."""
+    daily = [pd.Timestamp("2026-12-01 19:00", tz="UTC") + pd.Timedelta(days=i) for i in range(20)]
+    agent.store.upsert_events("FOMC", daily, "FRED")
+    agent._fomc_events()
+    ev = agent.store.get_events(["FOMC"])
+    days = set(agent.cfg.get_path("events.fomc_decision_days"))
+    assert set(ev["ts"].dt.tz_convert("America/New_York").dt.strftime("%Y-%m-%d")) == days
+    assert (ev["ts"].dt.tz_convert("America/New_York").dt.strftime("%H:%M") == "14:00").all()
+    assert "FOMC" not in agent.cfg.get_path("events.fred_release_ids")

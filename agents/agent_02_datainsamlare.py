@@ -55,6 +55,11 @@ class Agent02Datainsamlare(BaseAgent):
         self.pause = 0 if self.ctx.demo else self.cfg.get_path("market.pause_between_calls", 0.3)
         mins = {**self.DEFAULT_MIN, **self.cfg.get_path("data.refresh_minutes", {})}
         results: dict = {}
+        if not self.ctx.demo:
+            try:
+                self._fomc_events()
+            except Exception as e:  # noqa: BLE001
+                self._err("kalender", "FOMC", e)
         for job in only or self.JOBS:
             if not force and not self.store.job_due(f"02:{job}", mins[job] / 60):
                 continue
@@ -269,6 +274,15 @@ class Agent02Datainsamlare(BaseAgent):
                 out[kind] = self.store.upsert_events(kind, ts + hist.get(kind, []), "DEMO")
             return out
         out.update(self._earnings_dates())
+        tick = self._earnings_tickers()
+        if tick:                                   # tyst fel blir synligt: inga rapportdatum alls i databasen
+            with self.store.conn() as c:
+                n = c.execute("SELECT COUNT(*) FROM events WHERE kind LIKE 'RAPPORT %' AND ts>=?",
+                              (pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ"),)).fetchone()[0]
+            if not n and "events" not in self.yahoo_skipped:
+                self.errors.append({"typ": "kalender", "objekt": "Mag7-rapporter",
+                                    "fel": "Inga kommande rapportdatum kunde hämtas (yfinance) – rapportmarkörer "
+                                           "och rapportreaktioner för Mag7 saknas"})
         key = self.cfg.secret("macro.fred.api_key_env")
         if key:
             for kind, rid in self.cfg.get_path("events.fred_release_ids", {}).items():
@@ -278,9 +292,7 @@ class Agent02Datainsamlare(BaseAgent):
                     out[kind] = self.store.upsert_events(kind, events.at_ny_time(days, times.get(kind, "08:30")), "FRED")
                 except Exception as e:  # noqa: BLE001
                     self._err("kalender", kind, e)
-        if "FOMC" not in out:
-            days = [pd.Timestamp(d).date() for d in self.cfg.get_path("events.fomc_decision_days", [])]
-            out["FOMC"] = self.store.upsert_events("FOMC", events.at_ny_time(days, times.get("FOMC", "14:00")), "config")
+        out["FOMC"] = self._fomc_events()
         if "NFP" not in out:
             days = events.first_fridays(self.cfg.get_path("universe.history_start", "2005-01-01"))
             out["NFP"] = self.store.upsert_events("NFP", events.at_ny_time(days, times.get("NFP", "08:30")),
@@ -289,6 +301,22 @@ class Agent02Datainsamlare(BaseAgent):
             self.errors.append({"typ": "kalender", "objekt": "CPI",
                                 "fel": "KPI-datum kräver FRED_API_KEY i .env – CPI-nivåer används inte"})
         return out
+
+    def _fomc_events(self) -> int:
+        """FOMC = bara beslutsdagarna i config (federalreserve.gov). Tidigare felaktiga FOMC-rader
+        (t.ex. dagliga FRED-publiceringsdatum) tas bort så att de inte skapar falska nyhetsnivåer."""
+        times = self.cfg.get_path("events.times_new_york", {})
+        days = sorted({pd.Timestamp(d).date() for d in self.cfg.get_path("events.fomc_decision_days", [])})
+        keep = {t.tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")
+                for t in events.at_ny_time(days, times.get("FOMC", "14:00"))}
+        with self.store.conn() as c:
+            stored = [r[0] for r in c.execute("SELECT ts FROM events WHERE kind='FOMC'")]
+            wrong = [t for t in stored if t not in keep]
+            c.executemany("DELETE FROM events WHERE kind='FOMC' AND ts=?", [(t,) for t in wrong])
+        if wrong:
+            self.log.info("FOMC: %d felaktiga datum borttagna", len(wrong))
+        return self.store.upsert_events("FOMC", events.at_ny_time(days, times.get("FOMC", "14:00")),
+                                        "federalreserve.gov (config)")
 
     def _earnings_tickers(self) -> list[str]:
         return list(self.cfg.get_path("news.focus_tickers", []) or [])

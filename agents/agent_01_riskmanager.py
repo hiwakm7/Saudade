@@ -109,15 +109,38 @@ class Agent01Riskmanager(BaseAgent):
             if len(r) > 50:
                 z = (r - r.mean()) / r.std()
                 jumps = z[z.abs() > self.r.get("max_jump_sigma", 10)]
+                pair = (self.cfg.get_path("strategies.smt_pairs", {}) or {}).get(t)
+                pr = None
+                if pair and jumps.size:
+                    pp = self.store.get_prices(pair)
+                    if not pp.empty:
+                        pc = close_of(pp)
+                        pr = np.log(pc.where(pc > 0)).diff()
+                        pr = (pr - pr.mean()) / pr.std()
                 for d, v in jumps.items():
+                    pz = pr.get(d) if pr is not None else None
+                    if pz is not None and np.isfinite(pz) and abs(pz) >= 4 and np.sign(pz) == np.sign(v):
+                        # korrelerat instrument rörde sig kraftigt samma dag och åt samma håll = verklig marknadshändelse
+                        out.append(_f(NOTE, "02", f"{t}: extremt hopp {v:+.1f} sigma {d.date()} – även {pair} "
+                                                   f"{pz:+.1f} sigma samma dag, verklig marknadsrörelse"))
+                        continue
                     hint = " (rullning av terminskontrakt?)" if t.endswith("=F") else " (split/datafel?)"
                     out.append(_f(SEVERE, "02", f"{t}: extremt hopp {v:+.1f} sigma {d.date()}{hint}"))
             if (c <= 0).any():
-                out.append(_f(HARD, "02", f"{t}: negativa/noll-kurser i data"))
+                if t.endswith("=F") and (c != 0).all():
+                    # terminer kan faktiskt handlas negativt (WTI april 2020) – verklig historik, inte datafel
+                    out.append(_f(NOTE, "02", f"{t}: negativa kurser i historiken ({(c < 0).sum()} dagar, senast "
+                                               f"{c[c < 0].index[-1].date()}) – verkliga terminspriser, inget datafel"))
+                else:
+                    out.append(_f(HARD, "02", f"{t}: negativa/noll-kurser i data"))
             if len(c) < 260:
                 out.append(_f(NOTE, "02", f"{t}: bara {len(c)} dagars historik – backtest saknar tyngd"))
         meta = self.store.list_series()
+        configured = set(self.cfg.get_path("macro.fred.series", {}) or {}) | \
+            set(self.cfg.get_path("macro.riksbank.series", {}) or {}) | set(self.cfg.get_path("macro.url_series", {}) or {})
         for m in meta.itertuples():
+            if configured and m.series_id not in configured:
+                continue                                   # borttagen ur config (t.ex. nedlagd serie) – granskas inte
             s = self.store.get_series(m.source, m.series_id)
             if s.empty:
                 continue

@@ -111,7 +111,7 @@ SECBREPOEFF = "Riksbankens styrränta (%)"
 SEGVB2YC    = "Svensk statsobligation 2 år (%)"
 SEGVB5YC    = "Svensk statsobligation 5 år (%)"
 SEGVB10YC   = "Svensk statsobligation 10 år (%)"
-SEDP3MSTIBORDELAYC = "STIBOR 3 mån (%)"
+# SEDP3MSTIBORDELAYC (STIBOR 3 mån) borttagen: serien uppdateras inte sedan juli 2020.
 
 # Övriga serier i JSON-stat2-format (SCB PxWebApi 2 och Eurostat). transform = "yoy" räknar årstakt av ett index.
 [macro.url_series.SE_KPIF]
@@ -194,10 +194,15 @@ macro_feeds = [
 
 [events]
 # FRED release-id: 10 = Consumer Price Index, 50 = Employment Situation (NFP), 101 = FOMC Press Release
-fred_release_ids = { CPI = 10, NFP = 50, FOMC = 101 }
+# FOMC hämtas INTE från FRED: release 101 har publiceringsdatum varje dag (räntedata), inte mötesdagar.
+fred_release_ids = { CPI = 10, NFP = 50 }
 times_new_york   = { CPI = "08:30", NFP = "08:30", FOMC = "14:00" }
-# Reserv om FRED-nyckel saknas: FOMC-beslutsdagar (andra mötesdagen), källa federalreserve.gov
+# FOMC-beslutsdagar (andra mötesdagen, besked 14:00 New York), källa federalreserve.gov/monetarypolicy/fomccalendars.htm.
+# Enda källan för FOMC-händelser. Fyll på när Fed publicerar nya år. Notation votes räknas inte.
 fomc_decision_days = [
+  "2021-01-27", "2021-03-17", "2021-04-28", "2021-06-16", "2021-07-28", "2021-09-22", "2021-11-03", "2021-12-15",
+  "2022-01-26", "2022-03-16", "2022-05-04", "2022-06-15", "2022-07-27", "2022-09-21", "2022-11-02", "2022-12-14",
+  "2023-02-01", "2023-03-22", "2023-05-03", "2023-06-14", "2023-07-26", "2023-09-20", "2023-11-01", "2023-12-13",
   "2024-01-31", "2024-03-20", "2024-05-01", "2024-06-12", "2024-07-31", "2024-09-18", "2024-11-07", "2024-12-18",
   "2025-01-29", "2025-03-19", "2025-05-07", "2025-06-18", "2025-07-30", "2025-09-17", "2025-10-29", "2025-12-10",
   "2026-01-28", "2026-03-18", "2026-04-29", "2026-06-17", "2026-07-29", "2026-09-16", "2026-10-28", "2026-12-09",

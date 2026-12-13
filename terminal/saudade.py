@@ -49,7 +49,7 @@ def _epoch(ts) -> int:
 
 # ============================================================ nivåer och status
 def level_source(store, cfg, ticker: str, interval: str):
-    """(staplar, nivåer) enligt strategiernas egen logik för tidsramen."""
+    """(staplar, nivåer, regel) enligt strategiernas egen logik för tidsramen (används för 1d/1wk/4h och historik)."""
     from strategy.liquidity import htf_levels, intraday_levels
     from strategy.s2_swing import TF_PERIODS, htf_bars
     s1 = cfg.get_path("strategies.s1_intraday", {}) or {}
@@ -91,6 +91,9 @@ def classify(level, bars: pd.DataFrame, body_rule: str = "close",
     A = _arrays(bars)
     a = int(np.searchsorted(A["idx"], pd.Timestamp(level.active_from).to_datetime64()))
     b = len(bars) if limit is None else min(len(bars), a + limit)
+    exp = getattr(level, "expires", None)
+    if exp is not None:                                    # efter utgång räknas inget (samma som run_engine)
+        b = min(b, int(np.searchsorted(A["idx"], pd.Timestamp(exp).to_datetime64())))
     if a >= b:
         return "otestad", None
     o, c = A["open"][a:b], A["close"][a:b]
@@ -117,22 +120,68 @@ def price_status(price: float, side: str, bars: pd.DataFrame, start, body_rule: 
     return classify(lv, bars, body_rule)[0]
 
 
-def chart_levels(store, cfg, ticker: str, interval: str, max_levels: int = 6) -> list[dict]:
-    """De senaste nivåerna som inte är brutna, med status (otestad/svept)."""
-    bars, levels, rule = level_source(store, cfg, ticker, interval)
-    if not levels or bars.empty:
+def _level_sets(store, cfg, ticker: str, interval: str) -> list[tuple]:
+    """[(staplar, nivåer, regel), …] för grafens tidsram.
+    5m och 60m: strategi 1:s nivåer (sessioner Asien/London/New York, föregående dag, KPI/NFP/FOMC-nivåer)
+    beräknade och bedömda på 5m-staplar – samma som motorn. 60m lägger till föregående veckas high/low.
+    Saknas 5m-data (t.ex. Mag7) används strategi 2:s 4h-nivåer på 60m. 4h/1d/1wk: strategi 2:s nivåer."""
+    from strategy.liquidity import htf_levels, intraday_levels
+    if interval in ("5m", "60m"):
+        s1 = cfg.get_path("strategies.s1_intraday", {}) or {}
+        b5 = store.get_bars(ticker, "5m")
+        if len(b5) > 50:
+            ev = store.get_events(s1.get("news_events", list(MACRO_KINDS)))
+            sets = [(b5, intraday_levels(b5, s1, ev), s1.get("body_rule", "close"))]
+            if interval == "60m":
+                b60 = store.get_bars(ticker, "60m")
+                if len(b60) >= 30:
+                    s2 = cfg.get_path("strategies.s2_swing", {}) or {}
+                    sets.append((b60, htf_levels(b60, ["W"], int(s2.get("level_periods", 1)), None),
+                                 s2.get("body_rule", "close")))
+            return sets
+        if interval == "5m":
+            return []
+    return [level_source(store, cfg, ticker, "4h" if interval == "60m" else interval)]
+
+
+def chart_levels(store, cfg, ticker: str, interval: str, max_levels: int = 10) -> list[dict]:
+    """Nivåer som är giltiga vid senaste stapeln och inte brutna, med status (otestad/svept).
+    Utgångna nivåer visas inte (de används inte heller av strategin). Nästan lika priser slås ihop,
+    och de nivåer som ligger närmast priset väljs."""
+    rows = []
+    for bars, levels, rule in _level_sets(store, cfg, ticker, interval):
+        if not levels or bars.empty:
+            continue
+        last_ts = bars.index[-1]
+        for lv in levels:
+            if lv.active_from > last_ts or lv.expires <= last_ts:
+                continue
+            st, ts = classify(lv, bars, rule)
+            if st == "bruten":
+                continue
+            rows.append({"namn": level_label(lv.name, lv.period), "kod": lv.name, "sida": lv.side,
+                         "pris": _f(lv.price), "status": st, "fran": _epoch(lv.active_from),
+                         "svep_t": _epoch(ts) if ts is not None else None, "_px": float(bars["close"].iloc[-1])})
+    if not rows:
         return []
-    last_ts = bars.index[-1]
-    out = []
-    for lv in sorted(levels, key=lambda x: x.active_from):
-        if lv.active_from > last_ts:
+    px = rows[0]["_px"]
+    rows.sort(key=lambda r: (r["status"] != "otestad", -r["fran"]))      # otestade och nyaste först vid dubbletter
+    out: list[dict] = []
+    for r in rows:
+        dup = next((o for o in out if o["sida"] == r["sida"] and abs(o["pris"] - r["pris"]) <= abs(px) * 0.0002), None)
+        if dup:
+            if r["kod"] not in dup["kod"].split(" · "):
+                dup["kod"] += " · " + r["kod"]
+                dup["namn"] += " / " + r["namn"]
             continue
-        st, ts = classify(lv, bars, rule)
-        if st == "bruten":
-            continue
-        out.append({"namn": level_label(lv.name, lv.period), "kod": lv.name, "sida": lv.side, "pris": _f(lv.price),
-                    "status": st, "fran": _epoch(lv.active_from), "svep_t": _epoch(ts) if ts is not None else None})
-    return out[-max_levels:]
+        out.append(r)
+    # föregående dag/vecka/månad och KPI/NFP/FOMC-nivåer visas alltid; därefter sessionsnivåerna närmast priset
+    key = lambda r: (0 if any(k.startswith(("pd", "pw", "pm", "pq", "cpi", "nfp", "fomc"))
+                              for k in r["kod"].split(" · ")) else 1, abs(r["pris"] - px))
+    out = sorted(out, key=key)[:max_levels]
+    for r in out:
+        r.pop("_px", None)
+    return sorted(out, key=lambda r: r["fran"])
 
 
 # ============================================================ händelsemarkörer
@@ -152,6 +201,8 @@ def _event_list(store, ticker: str) -> list[dict]:
     for key in keys:
         nw = store.get_news(key, limit=500, impact="high")
         for r in nw.itertuples():
+            if key == "MARKNAD":     # allmänna marknadsnyheter: Fed-besked finns redan som makrohändelse
+                continue
             ts = pd.to_datetime(r.published, utc=True, errors="coerce")
             if ts is not pd.NaT and not pd.isna(ts):
                 rows.append({"ts": ts, "namn": str(r.title)[:140], "typ": "Nyhet", "lank": r.link or None,
@@ -210,15 +261,26 @@ def price_info(store, ticker: str, df: pd.DataFrame, interval: str = "1d") -> di
     last_t, last = int(df["t"].iloc[-1]), _f(df["close"].iloc[-1])
     px = store.get_prices(ticker)
     prev = None
-    d = pd.Timestamp(last_t, unit="s", tz="UTC").tz_convert("America/New_York").tz_localize(None).normalize()
-    if interval in ("5m", "60m", "4h"):
-        # föregående stängning ur samma staplar som grafen (sista stapeln före senaste handelsdagen, NY-tid)
+    ts = pd.Timestamp(last_t, unit="s", tz="UTC")
+    if interval in ("1d", "1wk"):
+        # dags-/veckostaplar: senaste handelsdagen i dagsdatan
+        d = pd.Timestamp(pd.DatetimeIndex(px.index)[-1]).normalize() if not px.empty else ts.tz_localize(None).normalize()
+        if d.tzinfo is not None:
+            d = d.tz_localize(None)
+    else:
+        # handelsdagen för senaste stapeln: terminer (CME) byter dag 18:00 New York, övriga vid midnatt
+        ny = ts.tz_convert("America/New_York")
+        d = ((ny + pd.Timedelta(hours=6)) if ticker.endswith("=F") else ny).normalize().tz_localize(None)
+    if not px.empty:
+        # jämför alltid mot föregående dags officiella stängning (samma värde i alla tidsramar)
+        pidx = pd.DatetimeIndex(px.index)
+        pidx = pidx.tz_localize(None) if pidx.tz is not None else pidx
+        older = px["close"][pidx.normalize() < d].dropna()
+        prev = _f(older.iloc[-1]) if len(older) else None
+    elif interval in ("5m", "60m", "4h"):
         days = pd.to_datetime(df["t"].to_numpy(), unit="s", utc=True).tz_convert("America/New_York").tz_localize(None).normalize()
         older = df["close"].to_numpy(float)[days < d]
         prev = _f(older[-1]) if len(older) else None
-    elif not px.empty:
-        older = px[pd.DatetimeIndex(px.index).normalize() < d]["close"].dropna()
-        prev = _f(older.iloc[-1]) if len(older) else None
     # senaste data oavsett tidsram (5m om det finns, annars dagsdata)
     age = freshness.bar_age(store, ticker, "5m")
     latest = age.get("senaste_stapel")
@@ -384,7 +446,8 @@ def expectations(store, cfg, ticker: str, now: pd.Timestamp | None = None) -> di
     near = {}
     if levels and not bars.empty:
         px = float(bars["close"].iloc[-1])
-        live = [(lv, *classify(lv, bars, rule)) for lv in levels if lv.active_from <= bars.index[-1]]
+        live = [(lv, *classify(lv, bars, rule)) for lv in levels
+                if lv.active_from <= bars.index[-1] < lv.expires]
         untested = [lv for lv, st, _ in live if st == "otestad"]
         above = sorted([lv for lv in untested if lv.price > px], key=lambda x: x.price)
         below = sorted([lv for lv in untested if lv.price < px], key=lambda x: -x.price)

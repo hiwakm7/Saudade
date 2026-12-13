@@ -349,6 +349,9 @@ async function header(){const [ds,ov,meta]=await Promise.all([get("/api/datastat
 const CH={d:null,bars:[],off:0,bw:8,hx:null,hy:null,sel:null,hits:[],key:""};
 const C={bg:"#131722",grid:"#1E2230",up:"#26A69A",dn:"#EF5350",txt:"#B2B5BE",axis:"#787B86",lvl:"#FCD34D",swept:"#8A8F98",acc:"#22D3EE"};
 const PR=72,PB=26;
+const LV_SHORT={pdh:"PDH",pdl:"PDL",pwh:"PWH",pwl:"PWL",pmh:"PMH",pml:"PML",pqh:"PQH",pql:"PQL",asia_high:"ASIA H",asia_low:"ASIA L",
+  london_high:"LDN H",london_low:"LDN L",new_york_high:"NY H",new_york_low:"NY L",cpi_high:"KPI H",cpi_low:"KPI L",nfp_high:"NFP H",nfp_low:"NFP L",fomc_high:"FOMC H",fomc_low:"FOMC L"};
+const lvShort=k=>String(k||"").split(" · ").map(x=>LV_SHORT[x]||x.toUpperCase()).join(" · ");
 function chartTickers(){const t=ST.ticker;const g=Object.keys(GROUPS).find(k=>GROUPS[k].includes(t));return {grp:g||"Övrigt",list:g?GROUPS[g]:[t]}}
 function chartTools(meta){const names={};Object.values(meta.grupper||{}).forEach(a=>a.forEach(x=>names[x.ticker]=x.namn));
   const {grp,list}=chartTickers();const groups=[...Object.keys(GROUPS),...(grp=="Övrigt"?["Övrigt"]:[])];
@@ -424,13 +427,13 @@ function drawBase(cv,w,h){const bc=CH.bc||(CH.bc=document.createElement("canvas"
     g.beginPath();g.moveTo(Math.round(xx)+.5,y(hh));g.lineTo(Math.round(xx)+.5,y(l));g.stroke();
     const yt=y(Math.max(o,c)),yb=y(Math.min(o,c));g.fillRect(xx-bw/2,yt,bw,Math.max(1,yb-yt))}
   /* likviditetsnivåer */
-  const labels=[];
-  if(ST.tog.liq)(CH.d.nivastatus||[]).forEach(L=>{if(L.status=="bruten")return;const yy=Math.round(y(L.pris))+.5;if(yy<0||yy>ph)return;
+  const labels=[],txtY=[];const free=yy=>txtY.every(v=>Math.abs(v-yy)>=11);
+  if(ST.tog.liq)(CH.d.nivastatus||[]).slice().sort((a,b)=>(a.status=="otestad"?0:1)-(b.status=="otestad"?0:1)).forEach(L=>{if(L.status=="bruten")return;const yy=Math.round(y(L.pris))+.5;if(yy<0||yy>ph)return;
     let a=idxOf(L.fran);const xa=a<0?0:Math.max(0,G.x(a));g.setLineDash([2,3]);g.lineWidth=1;
     if(L.status=="otestad"){g.strokeStyle=C.lvl;g.beginPath();g.moveTo(xa,yy);g.lineTo(G.pw,yy);g.stroke();labels.push([yy,L.pris,C.lvl,"#131722"]);
-      g.setLineDash([]);g.fillStyle=C.lvl;g.font="10px "+MONO();const tx=L.kod.toUpperCase();g.fillText(tx,G.pw-g.measureText(tx).width-6,yy-4)}
+      g.setLineDash([]);g.fillStyle=C.lvl;g.font="10px "+MONO();const tx=lvShort(L.kod);if(free(yy-4)){txtY.push(yy-4);g.fillText(tx,G.pw-g.measureText(tx).width-6,yy-4)}}
     else{const s=idxOf(L.svep_t);const xs=s<0?xa:G.x(s);g.strokeStyle=C.swept;g.beginPath();g.moveTo(xa,yy);g.lineTo(xs,yy);g.stroke();g.setLineDash([]);
-      g.fillStyle=C.swept;g.font="10px "+MONO();g.fillText("SVEP",xs+4,yy-4)}
+      g.fillStyle=C.swept;g.font="10px "+MONO();const tx="SVEP "+lvShort(L.kod);g.fillText(tx,Math.min(xs+4,G.pw-g.measureText(tx).width-4),yy-4)}
     g.setLineDash([])});
   /* händelsemarkörer */
   if(ST.tog.ev)(CH.d.markorer||[]).forEach((m,k)=>{const i=idxOf(m.t);if(i<i0||i>i1)return;const xx=G.x(i);
@@ -445,7 +448,7 @@ function drawBase(cv,w,h){const bc=CH.bc||(CH.bc=document.createElement("canvas"
   /* etiketter på prisskalan */
   const mono=MONO();g.font="11px "+mono;g.textBaseline="middle";
   const tag=(yy,txt,bg,fg)=>{g.fillStyle=bg;g.fillRect(G.pw+1,yy-9,PR-1,18);g.fillStyle=fg;g.fillText(txt,G.pw+6,yy)};
-  labels.forEach(([yy,p,bg,fg])=>tag(yy,nf(p),bg,fg));
+  let prev=-1e9;labels.sort((a,b)=>a[0]-b[0]).forEach(([yy,p,bg,fg])=>{const y2=Math.max(yy,prev+18);prev=y2;tag(y2,nf(p),bg,fg)});
   if(ly>=0&&ly<=ph)tag(ly,nf(L[4]),lc,"#fff");
   g.textBaseline="alphabetic";
   CH.geo={G,ph,lo,hi,i0,i1,y,py,PRW:PR};}

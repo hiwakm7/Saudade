@@ -65,6 +65,33 @@ def test_classify_ignores_bars_before_activation_and_limit():
     assert saudade.classify(_lv(100, "high", b.index[1]), b, limit=2)[0] == "otestad"
 
 
+def test_classify_stops_at_expiry():
+    b = _bars([[99, 99.5, 98, 99], [99, 99.5, 98, 99], [99, 101, 98, 99]])
+    lv = SimpleNamespace(price=100, side="high", active_from=b.index[0], expires=b.index[2])
+    assert saudade.classify(lv, b)[0] == "otestad"              # svepet kom efter att nivån gått ut
+    lv.expires = b.index[2] + pd.Timedelta(minutes=5)
+    assert saudade.classify(lv, b)[0] == "svept"
+
+
+def test_chart_levels_only_valid_levels(demo_ctx):
+    from strategy.liquidity import intraday_levels
+    cfg, store = demo_ctx.config, demo_ctx.store
+    b5 = store.get_bars("NQ=F", "5m")
+    s1 = cfg.get_path("strategies.s1_intraday")
+    valid = {(round(l.price, 6), l.side) for l in intraday_levels(b5, s1, store.get_events(s1["news_events"]))
+             if l.active_from <= b5.index[-1] < l.expires}
+    shown = saudade.chart_levels(store, cfg, "NQ=F", "5m")
+    assert shown and all((round(x["pris"], 6), x["sida"]) in valid for x in shown)
+
+
+def test_price_change_uses_official_daily_close(api, demo_ctx):
+    """Dagsförändringen jämförs med föregående dags officiella stängning – inte med en intradagsstapel."""
+    closes = set(demo_ctx.store.get_prices("NQ=F")["close"].round(6))
+    ch = {iv: api.bars({"ticker": ["NQ=F"], "interval": [iv]})["kurs"].get("foreg_stangning") for iv in saudade.INTERVALS}
+    assert None not in ch.values() and all(round(v, 6) in closes for v in ch.values())
+    assert ch["5m"] == ch["60m"] == ch["4h"] and ch["1d"] == ch["1wk"]
+
+
 def test_volume_z_uses_only_data_until_alert_day(demo_ctx):
     px = demo_ctx.store.get_prices("AAPL")
     day = px.index[-5].strftime("%Y-%m-%d")
@@ -110,7 +137,7 @@ def test_bars_have_levels_markers_and_price(api):
         b = api.bars({"ticker": ["NQ=F"], "interval": [iv]})
         _json(b)
         assert b["bars"] and {"nivastatus", "markorer", "kurs"} <= set(b)
-        assert len(b["nivastatus"]) <= 6 and all(l["status"] in ("otestad", "svept") for l in b["nivastatus"])
+        assert len(b["nivastatus"]) <= 10 and all(l["status"] in ("otestad", "svept") for l in b["nivastatus"])
         assert all(l["svep_t"] for l in b["nivastatus"] if l["status"] == "svept")
         last = b["bars"][-1][0]
         assert all(m["t"] <= last for m in b["markorer"])
