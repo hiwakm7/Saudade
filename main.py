@@ -208,12 +208,15 @@ def cloud_run(ctx, state_info, push: bool = True) -> int:
     from core.state import repo_root, save_state
     from terminal.export import export_terminal
     print(f"Tillstånd: {state_info}")
+    from core.supervision import SUPERVISION, mark_run_start, run_guarded
     outlooks = _reimport_outlooks(ctx)
-    results = [AGENTS[aid](ctx).run() for aid in PIPELINE]
+    mark_run_start(ctx.store)
+    # tidsgräns per agent (stoppar en agent som hänger sig/loopar) + ett nytt försök vid tillfälligt fel
+    results = [run_guarded(AGENTS[aid], ctx, aid) for aid in PIPELINE]
     sup = Supervisor(ctx, AGENTS)
     weekly = None
     if sup.weekly_due():
-        r = AGENTS["06"](ctx).run()
+        r = run_guarded(AGENTS["06"], ctx, "06")
         weekly = r.ok
         if r.ok:
             ctx.store.job_done("veckorapport")
@@ -239,12 +242,23 @@ def cloud_run(ctx, state_info, push: bool = True) -> int:
                                 for m in ctx.bus.recent("signal.approved", since=since)],
         "volymlarm_senaste_2h": sum(len(m.payload.get("larm", [])) for m in ctx.bus.recent("volume.alert", since=since)),
         "datafel": _datafel_summary(ctx),
+        "tillsyn": _tillsyn_summary(ctx, SUPERVISION),
         "outlooks": outlooks,
         "terminal": exp, "tillstand": saved,
     }
     print("\n=== SAMMANFATTNING ===\n" + json.dumps(summary, ensure_ascii=False, indent=1, default=str))
-    ok = all(r.ok for r in results) and "fel" not in saved
+    ok = all(r.ok for r in results) and "fel" not in saved and summary["tillsyn"].get("status") != "FEL"
     return 0 if ok else 1
+
+
+def _tillsyn_summary(ctx, topic) -> dict:
+    """Agent 00:s kontroll av agenterna i den här körningen."""
+    m = ctx.bus.latest(topic)
+    if not m:
+        return {"status": "saknas"}
+    p = m.payload
+    return {"status": p.get("status"), "fel": p.get("antal_fel"), "varningar": p.get("antal_varningar"),
+            "fynd": [f"[{f['niva']}] {f['agent']}: {f['text']}" for f in p.get("fynd", [])[:20]]}
 
 
 def _datafel_summary(ctx) -> dict:

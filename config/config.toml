@@ -376,6 +376,20 @@ keep_messages_days       = 30
 min_free_disk_mb         = 500
 alert_webhook            = ""
 alert_email              = true
+# Tillsyn (agent 00, core/supervision.py) vid cloud-run
+cloud_retries            = 1      # nytt försök om en agent fallerar (inte vid tidsgräns)
+cloud_retry_wait_seconds = 15
+max_messages_per_run     = 60     # fler meddelanden från en agent i en körning = möjlig loop
+
+# Tidsgräns per agent i en cloud-run – en agent som hänger sig eller loopar stoppas och rapporteras
+[ops.timeout_seconds]
+"02" = 2700     # första körningen laddar hela historiken (15–30 min)
+"03" = 600
+"05" = 1500
+"01" = 300
+"04" = 300
+"00" = 600
+"06" = 900
 
 [ops.intervals_seconds]
 "02" = 300      # datainsamling (varje deljobb har eget intervall ovan)

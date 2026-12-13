@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 144 gröna) | `python -m pytest -q` |
+| Testa (ska ge 153 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -34,6 +34,11 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 5. Sparar databas + `index.html` + `reports/` som EN commit på `data-state` (force-push). Pusha aldrig data till main.
 Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, misslyckade symboler). Exitkod 1 = någon agent eller sparningen fallerade; läs då `logs/agents.log`.
 `cloud-run` vägrar köra (exitkod 1) med `--demo` eller om databasen innehåller rader med källan DEMO.
+
+## Tillsyn av agenterna (agent 00)
+- cloud-run kör varje agent med tidsgräns (`[ops.timeout_seconds]`) – en agent som hänger sig eller loopar stoppas och markeras FEL. Vid annat fel görs ett nytt försök.
+- Agent 00 kontrollerar sedan (core/supervision.py) att varje agent kört och lyckats, normal körtid, inga meddelandeflöden (loop), rimlig data (t.ex. högst 12 FOMC-datum per år, inga framtida kurser), att signalerna har stopp/mål på rätt sida utan framtidsdata, och att riskmanagern granskat varje förslag. Samma fel tre körningar i rad eskaleras.
+- Resultatet står under "tillsyn" i SAMMANFATTNINGEN och i rapporten, och skickas som notis (en gång per dygn och fynd). Status FEL ger exitkod 1.
 
 ## Yahoo 429 och gammal data
 - Vid första 429 från Yahoo spärras alla Yahoo-anrop (`yahoo:spärrad_till` i kv-tabellen, 30 min → dubblering till max 4 h). Kringgå aldrig spärren.

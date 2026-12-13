@@ -42,7 +42,10 @@ class Agent00Projektledare(BaseAgent):
     role = "Sammanställer rapporter från alla agenter"
 
     def step(self) -> dict:
+        tillsyn = self._supervise()                       # kontrollera först att alla agenter gjort sitt jobb
         sent = self._notifications()                      # var 5:e minut
+        if tillsyn.get("notis"):
+            sent["tillsyn"] = tillsyn["notis"]
         yn = self._yahoo_block_notice()
         if yn:
             sent["yahoo_sparr"] = yn
@@ -51,6 +54,19 @@ class Agent00Projektledare(BaseAgent):
         res = self._report()
         self.store.job_done("00:rapport")
         return {**res, "notiser": sent}
+
+    # ------------------------------------------------------------ tillsyn
+    def _supervise(self) -> dict:
+        """Kontrollerar agenterna 02, 03, 05, 01 och 04 (se core/supervision.py) och larmar vid FEL/VARNING."""
+        from agents.agent_04_drift import PIPELINE
+        from core import supervision
+        res = supervision.audit(self.ctx, [a for a in PIPELINE if a != self.agent_id])
+        self.send("*", supervision.SUPERVISION, res,
+                  severity="error" if res["status"] == "FEL" else "warning" if res["status"] == "VARNING" else "info")
+        lines = supervision.to_notify(self.store, res) if self.cfg.get_path("notify.supervision", True) else []
+        if lines:
+            notify(self.cfg, f"Tillsyn: {res['antal_fel']} fel, {res['antal_varningar']} varningar", lines[:20])
+        return {"status": res["status"], "notis": len(lines)}
 
     # ------------------------------------------------------------ notiser
     def _notifications(self) -> dict:
@@ -173,7 +189,10 @@ def extra_sections(store, bus) -> dict:
     vol = [a for m in bus.recent(VOLUME_ALERT, since=(pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=2)).isoformat())
            for a in m.payload.get("larm", [])]
     j = store.journal()
+    from core.supervision import SUPERVISION
+    sup = bus.latest(SUPERVISION)
     return {"datafel": data_errors(store, bus),
+            "tillsyn": sup.payload if sup else {},
             "insyn": ins.head(60).to_dict("records") if not ins.empty else [],
             "volymlarm": vol[:60],
             "facit": j.tail(40).to_dict("records") if not j.empty else []}
@@ -272,6 +291,11 @@ def render_markdown(title: str, S: dict) -> str:
         if df.get("gamla"):
             L.append(f"- Ingen reservkälla, gamla data: {', '.join(df['gamla'])}")
         L += [f"- {x}" for x in df.get("misslyckade", [])[:30]]
+    ti = S.get("tillsyn") or {}
+    if ti:
+        L += ["", f"## Tillsyn av agenterna: {ti.get('status')}"]
+        L += [f"- [{f['niva']}] agent {f['agent']} ({f['kontroll']}): {f['text']}" for f in ti.get("fynd", [])[:40]] \
+            or ["- Alla agenter körde, lyckades och lämnade rimliga resultat."]
     L += ["", "## Huvudinstrument", "", "| Instrument | Kurs | 1 mån | 12 mån | RSI | Läge |", "|---|---|---|---|---|---|"]
     for a in S["huvudinstrument"]:
         sg = a.get("signal") or {}
@@ -375,6 +399,14 @@ def render_html(title: str, S: dict, embed_images: bool = True, cid_map: dict | 
         if df.get("misslyckade"):
             H.append("<details><summary>" + f"{df['antal_misslyckade']} misslyckade jobb/symboler</summary><ul>"
                      + "".join(f"<li><small>{e(x)}</small></li>" for x in df["misslyckade"][:60]) + "</ul></details>")
+    ti = S.get("tillsyn") or {}
+    if ti:
+        H.append(f"<h2>Tillsyn av agenterna: {e(str(ti.get('status')))}</h2>")
+        if ti.get("fynd"):
+            H.append("<ul>" + "".join(f"<li><b>{e(f['niva'])}</b> agent {e(f['agent'])} ({e(f['kontroll'])}): "
+                                      f"{e(f['text'])}</li>" for f in ti["fynd"][:40]) + "</ul>")
+        else:
+            H.append("<p>Alla agenter körde, lyckades och lämnade rimliga resultat.</p>")
     H.append("<h2>Huvudinstrument</h2><table><tr><th>Instrument</th><th>Kurs</th><th>1 dag</th><th>1 mån</th>"
              "<th>12 mån</th><th>RSI</th><th>Vol 20d</th><th>3 mån intervall (5–95 %)</th><th>Läge</th></tr>")
     for a in S["huvudinstrument"]:
