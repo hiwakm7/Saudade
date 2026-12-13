@@ -10,7 +10,7 @@ varje vardag kl. 22:00 och en veckorapport varje söndag kl. 10:00.
 
 | Agent | Roll | Gör |
 |---|---|---|
-| **00** Projektledare | Sammanställer | Rapport varje timme + notiser var 5:e minut (volym, signaler, insyn) |
+| **00** Projektledare | Tillsyn + sammanställning | Kontrollerar efter varje körning att alla agenter kört, lyckats och lämnat rimliga resultat (tidsgräns mot loopar, datakontroller, signallogik, riskgranskning, upprepade fel); rapport varje timme + notiser (volym, signaler, insyn, tillsyn) |
 | **01** Riskmanager | Djävulens advokat | Ramkontroll, datakvalitet, makroregim, motargument mot varje förslag, positionsstorlek |
 | **02** Datainsamlare | Data | Kurser, 5m/1h-staplar, nyckeltal, nyheter, makro, kalender, optioner, mörkpool, insynshandel |
 | **03** Analytiker | Analys | Volymlarm var 5:e min; teknisk bild, marknadsbredd, makro, prognoser och diagram varje timme |
@@ -39,7 +39,7 @@ beskrivning. Standardvärdena (stopp bortom veken, mål 2R/3R) ändrar du i `con
 | Coinbase Exchange | reserv: 5m/1h-staplar BTC-USD, ETH-USD när Yahoo är spärrat | nej |
 | Twelve Data | reserv: 5m/1h-staplar QQQ, SPY när Yahoo är spärrat (8/min, 800/dag) | ja (gratis) |
 | Wikipedia | S&P 500, Nasdaq 100, OMXS30 (uppdateras varje vecka) | nej |
-| FRED | Fed-ränta, KPI, PCE, arbetslöshet, NFP, statsräntor; tider för KPI/NFP/FOMC | **gratis nyckel rekommenderas** |
+| FRED | Fed-ränta, KPI, PCE, arbetslöshet, NFP, statsräntor; datum för KPI/NFP (FOMC-datum kommer från federalreserve.gov via `events.fomc_decision_days`) | **gratis nyckel rekommenderas** |
 | Riksbanken SWEA | styrränta, statsobligationer, STIBOR | valfri |
 | SCB PxWebApi 2 / Eurostat | KPIF, arbetslöshet och HIKP för Sverige | nej |
 | SEC EDGAR | insynshandel USA (Form 4), historiskt P/E | nej (kontaktadress krävs) |
@@ -128,7 +128,7 @@ Alla agenter arbetar på samma databas, som fylls bakåt i tiden vid start och s
 |---|---|---|
 | Dagskurser och makro | sedan 2005 | varje timme / var 12:e timme |
 | 5-minutersstaplar / 60-minutersstaplar | 60 dagar / 2 år (Yahoos gräns) | sparas för alltid, så historiken växer |
-| CPI/NFP/FOMC-kalender | sedan 2005 (med FRED-nyckel) | inklusive kommande datum |
+| CPI/NFP-kalender / FOMC-beslutsdagar | sedan 2005 (FRED-nyckel) / sedan 2021 (Feds kalender i config) | inklusive kommande datum |
 | Insynshandel USA + Sverige | 1 år (fylls på gradvis) | varje timme |
 | Mörkpool-proxy (FINRA) | 1 år (15 dagar per körning) | dagligen |
 | Gamma-nivåer, optionsflöden | – (finns inte gratis) | sparas dagligen och används i backtestet när de finns |
@@ -145,7 +145,7 @@ pip install -r requirements.txt
 cp .env.example .env            # fyll i e-post, applösenord, SEC-kontakt och FRED-nyckel
 python main.py kontroll         # testar alla API:er och visar vad som saknas
 python main.py --demo run       # testkör allt med påhittad data
-python -m pytest -q             # 62 tester
+python -m pytest -q             # 153 tester
 python main.py run              # första riktiga körningen (laddar ner historik, ca 10–15 min)
 python main.py daemon           # dygnet runt
 ```
