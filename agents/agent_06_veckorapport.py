@@ -20,7 +20,7 @@ import pandas as pd
 from agents.agent_00_projektledare import (DISCLAIMER, build_sections, extra_sections, num,
                                            pct, render_html)
 from analysis.market_data import close_of
-from analysis.market_story import build_market_analysis, intro_html
+from analysis.market_story import INTRO_CSS, blocks_html, build_market_analysis, intro_html
 from analysis.reports import summary_notify_lines, write_reports
 from core.base_agent import BaseAgent
 from core.bus import (ANALYSIS, DATA_UPDATE, OPS_ERROR, OPS_HEALTH, RISK_REVIEW,
@@ -29,6 +29,12 @@ from core.mailer import MailNotConfigured, send_mail
 from core.notifier import notify
 
 WEEKLY_SENT = "weekly.sent"
+
+
+def lage_html(lage: list[dict]) -> str:
+    """Avsnittet "Köp- eller säljläge" överst i veckorapporten."""
+    from analysis.bias import section
+    return f"<style>{INTRO_CSS}</style>" + blocks_html({"avsnitt": [section(lage, "vecka")]})
 
 
 class Agent06Veckorapport(BaseAgent):
@@ -51,7 +57,10 @@ class Agent06Veckorapport(BaseAgent):
         title = f"Veckorapport {week}"
         story = build_market_analysis(self.store, self.ctx.universe, self.bus, "vecka")
         self.store.kv_set("analys:vecka", story)
-        intro = intro_html(story) + self._intro_html(weekly)
+        rep = write_reports(self.ctx, "vecka")          # omfattande analys + sammanfattning (+ köp-/säljläge)
+        lage = rep["_summary"].get("_lage") or []
+        # först: tydligt köp-/säljläge per instrument med möjliga utfall och de nivåer vi bevakar
+        intro = (lage_html(lage) if lage else "") + intro_html(story) + self._intro_html(weekly)
 
         cid_map: dict = {}
         mail_html = render_html(title, sections, embed_images=False, cid_map=cid_map, intro=intro)
@@ -59,7 +68,6 @@ class Agent06Veckorapport(BaseAgent):
         path = self.ctx.reports_dir / f"veckorapport_{week}.html"
         path.write_text(file_html, encoding="utf-8")
 
-        rep = write_reports(self.ctx, "vecka")          # omfattande analys + sammanfattning
         result = {"vecka": week, "fil": str(path), "skickad": False, "analys": rep["analys"],
                   "sammanfattning": rep["sammanfattning"], "urls": rep["urls"],
                   "forslag_under_veckan": len(weekly["forslag"])}

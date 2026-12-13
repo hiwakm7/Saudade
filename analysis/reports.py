@@ -144,6 +144,18 @@ def gather(store, cfg, now: pd.Timestamp | None = None) -> dict:
         d["kvartal_hl"] = _period_hl(ohlc, "QE") if ohlc is not None and len(ohlc) > 70 else None
         out["fokus"].append(sym)
         out["data"][sym] = d
+    out["lage"] = market_bias(store, cfg, out["fokus"])
+    return out
+
+
+def market_bias(store, cfg, symbols: list[str]) -> dict:
+    """Köp-/säljläge per horisont för fokusinstrumenten (analysis/bias.py). Tom dict om något fallerar."""
+    from analysis.bias import assess_all
+    from core.bus import MessageBus
+    bus, cache, names = MessageBus(store), {}, {s: name(s) for s in symbols}
+    out = {}
+    for h in HORIZONS:
+        out[h] = _safe(assess_all, store, cfg, bus, symbols, h, names, cache, default=[]) or []
     return out
 
 
@@ -232,16 +244,19 @@ def build_summary(store, cfg, now: pd.Timestamp | None = None, base: dict | None
     for h in HORIZONS:
         end = period_end(now, h)
         rows = []
+        from analysis.bias import short_label
+        lage = {r["ticker"]: r for r in (g.get("lage") or {}).get(h, [])}
         for sym in g["fokus"]:
             d = g["data"][sym]
+            lg = short_label(lage[sym]) if sym in lage and not lage[sym].get("saknas") else "–"
             if d.get("saknas"):
-                rows.append([d["namn"], "saknas", "saknas", "saknas", "saknas", "ingen", "saknas"])
+                rows.append([d["namn"], "saknas", "saknas", "saknas", "saknas", "ingen", "saknas", lg])
                 continue
             r = (d.get("intervall") or {}).get(h)
             r1, r2 = _range_cells(r, d["ranta"])
             rows.append([d["namn"], flevel((r or {}).get("senaste"), d["ranta"]), r1, r2,
                          _season_cell(d["sasong"].get(h), d["ranta"], compact=True),
-                         consensus_text(d["konsensus"].get(h)), _trend_regime(d)])
+                         consensus_text(d["konsensus"].get(h)), _trend_regime(d), lg])
         so = next((g["data"][s]["sasong"].get(h) for s in g["fokus"] if g["data"][s].get("sasong", {}).get(h)), None)
         span = f"{_local(now):%Y-%m-%d} – {_local(end):%Y-%m-%d}"
         blocks = [
@@ -251,17 +266,20 @@ def build_summary(store, cfg, now: pd.Timestamp | None = None, base: dict | None
                   f"utvecklades tidigare år (median · andel år upp · n år); historik, inte en prognos. "
                   f"⚠ = färre än {MIN_N} år, för litet underlag."),
             _table(["Instrument", "Senaste", "±1σ (≈68 %)", "±2σ (≈95 %)", "Säsong (historik)", "Konsensus",
-                    "Trend / regim"], rows, "Per fokusinstrument"),
+                    "Trend / regim", "Läge"], rows, "Per fokusinstrument"),
             _list(event_lines(scheduled_events(store, g["fokus"], now, end)), "Schemalagda händelser",
                   "Inga schemalagda händelser i databasen för perioden."),
             _list(change_lines(g, h), "Vad skulle ändra bilden", "Underlag för nivåer saknas."),
         ]
         sections.append({"id": h, "rubrik": HORIZON_TITLE[h], "block": blocks})
+    if (g.get("lage") or {}).get("vecka"):
+        from analysis.bias import section as bias_section
+        sections.insert(0, bias_section(g["lage"]["vecka"], "vecka"))
     loc = _local(now)
     return {"titel": f"Sammanfattning – vad kan vi förvänta oss ({loc:%Y-%m-%d})",
             "skapad": now.isoformat(timespec="seconds"), "period": "sammanfattning",
             "period_text": f"Framåt från {loc:%Y-%m-%d %H:%M} (svensk tid): kommande vecka, månad och kvartal.",
-            "avsnitt": sections, "disclaimer": DISCLAIMER}
+            "avsnitt": sections, "disclaimer": DISCLAIMER, "_lage": (g.get("lage") or {}).get("vecka", [])}
 
 
 CHANGE_SYMS = ["NQ=F", "ES=F", "GC=F", "BTC-USD", "DX-Y.NYB", "DGS10"]
@@ -293,7 +311,13 @@ def change_lines(g: dict, h: str) -> list[str]:
 def summary_notify_lines(summary: dict, urls: dict, limit: int = 3500) -> list[str]:
     """Nyckelpunkter ur sammanfattningen (±1σ per instrument, händelser) + länkar. Under limit tecken."""
     lines = []
+    lage = summary.get("_lage") or []
+    if lage:
+        from analysis.bias import notify_lines
+        lines += ["Köp- eller säljläge (vecka):"] + notify_lines(lage, limit=15) + [""]
     for sec in summary["avsnitt"]:
+        if sec["id"] == "lage":
+            continue
         tab = next(b for b in sec["block"] if b["typ"] == "tabell")
         ev = next(b for b in sec["block"] if b["typ"] == "lista")
         lines.append(f"{sec['rubrik']} (±1σ):")
@@ -347,7 +371,10 @@ def build_comprehensive(ctx, period: str = "dag", now: pd.Timestamp | None = Non
     sec = {s["id"]: s for s in story["avsnitt"]}
     with tempfile.TemporaryDirectory() as td:
         tmp = Path(td)
+        from analysis.bias import section as bias_section
+        lage = (g.get("lage") or {}).get("vecka")
         avsnitt = [
+            *([bias_section(lage, "vecka")] if lage else []),
             {"id": "marknaden", "rubrik": "Marknaden i stort",
              "block": sec["rorde"]["block"] + sec["framat"]["block"]},
             _sec_price_action(g, store, cfg, tmp),

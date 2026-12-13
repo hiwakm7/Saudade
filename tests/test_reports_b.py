@@ -18,7 +18,7 @@ from core.bus import MessageBus
 from core.config import load_config
 from core.storage import Storage
 
-OMFATTANDE = ["Marknaden i stort", "Price action och nivåer", "Strategierna", "Säsongsmönster",
+OMFATTANDE = ["Köp- eller säljläge – kommande vecka", "Marknaden i stort", "Price action och nivåer", "Strategierna", "Säsongsmönster",
               "Reaktioner på makrohändelser och rapporter", "Historiska rörelser och analogier", "Makroekonomi",
               "Jämförelser och korrelationer", "Institutionella outlooks", "Så agerar vi", "Mest aktuella"]
 NAN = re.compile(r"\b(nan|NaN|inf|None)\b")
@@ -69,9 +69,10 @@ def test_comprehensive_has_all_sections_in_order_without_nan(demo_ctx, base, per
 
 def test_summary_only_week_month_quarter(demo_ctx, base):
     s = build_summary(demo_ctx.store, demo_ctx.config, base=base)
-    assert [x["id"] for x in s["avsnitt"]] == ["vecka", "manad", "kvartal"]
-    assert [x["rubrik"] for x in s["avsnitt"]] == ["Kommande vecka", "Kommande månad", "Kommande kvartal"]
-    for sec in s["avsnitt"]:
+    # först köp-/säljläget, sedan de tre horisonterna
+    assert [x["id"] for x in s["avsnitt"]] == ["lage", "vecka", "manad", "kvartal"]
+    assert [x["rubrik"] for x in s["avsnitt"][1:]] == ["Kommande vecka", "Kommande månad", "Kommande kvartal"]
+    for sec in s["avsnitt"][1:]:
         typer = [b["typ"] for b in sec["block"]]
         assert typer == ["text", "tabell", "lista", "lista"]
         tab = sec["block"][1]
@@ -84,7 +85,7 @@ def test_summary_only_week_month_quarter(demo_ctx, base):
 def test_summary_numbers_come_from_part_a(demo_ctx, base):
     s = build_summary(demo_ctx.store, demo_ctx.config, base=base)
     store, now = demo_ctx.store, base["now"]
-    for sec in s["avsnitt"]:
+    for sec in s["avsnitt"][1:]:
         h = sec["id"]
         rows = {r[0]: r for r in sec["block"][1]["rader"]}
         for sym, nm in (("NQ=F", "NQ"), ("GC=F", "Guld"), ("DGS10", "USA 10 år")):
@@ -95,7 +96,7 @@ def test_summary_numbers_come_from_part_a(demo_ctx, base):
     # instrument utan data skrivs ut som saknas, aldrig som tal
     missing = [t for t in focus_list(demo_ctx.config) if base["data"][t].get("saknas")]
     for t in missing:
-        row = next(r for r in s["avsnitt"][0]["block"][1]["rader"] if r[0] == base["data"][t]["namn"])
+        row = next(r for r in s["avsnitt"][1]["block"][1]["rader"] if r[0] == base["data"][t]["namn"])
         assert row[2] == "saknas"
 
 
@@ -127,7 +128,7 @@ def test_write_reports_files_notification_and_terminal(demo_ctx):
     from terminal.export import build_static
     from terminal.server import Api
     api = Api(demo_ctx).analyses({})
-    assert api["sammanfattning"]["avsnitt"][0]["id"] == "vecka"
+    assert [x["id"] for x in api["sammanfattning"]["avsnitt"][:2]] == ["lage", "vecka"]
     assert api["filer"]["analys"].startswith("analys_dag_")
     st = build_static(demo_ctx)["/api/analyses"]
     assert st["filer"]["sammanfattning"].startswith("sammanfattning_")
