@@ -65,6 +65,9 @@ def build_static(ctx: Context) -> dict:
     for b in D["bars"].values():                       # kompaktare data: heltal för tid, 4 decimaler för pris
         b["bars"] = [_compact_bar(r) for r in b.get("bars", [])]
     D["meta"] = {"skapad": pd.Timestamp.now(tz="Europe/Stockholm").strftime("%Y-%m-%d %H:%M"),
+                 "skapad_utc": pd.Timestamp.now(tz="UTC").isoformat(timespec="seconds"),
+                 # senaste 5m-stapelns sluttid per marknad – terminalen jämför med klockan när sidan visas
+                 "senaste_data": _latest_by_market(ctx.store),
                  "demo": ctx.demo}
     return clean(D)
 
@@ -78,6 +81,21 @@ def _compact_bar(r: list) -> list:
     out = [int(t)] + [None if x is None else round(float(x), 4) for x in px]
     if len(r) >= 6:
         out.append(None if v is None else (int(round(v)) if abs(v) >= 100 else round(float(v), 3)))
+    return out
+
+
+FRESH_REF = {"cme": ("NQ=F", "ES=F"), "usa_aktie": ("AAPL", "NVDA", "QQQ"), "sverige": ("^OMX",), "krypto": ("BTC-USD",)}
+
+
+def _latest_by_market(store) -> dict:
+    out = {}
+    for mkt, tickers in FRESH_REF.items():
+        ts = [store.last_bar_ts(t, "5m") for t in tickers]
+        ts = [pd.Timestamp(t) for t in ts if t]
+        if ts:
+            end = max(ts) + pd.Timedelta(minutes=5)
+            end = end.tz_localize("UTC") if end.tzinfo is None else end
+            out[mkt] = {"t": end.isoformat(timespec="seconds"), "ticker": tickers[0]}
     return out
 
 

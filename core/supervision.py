@@ -163,6 +163,61 @@ def check_data(store, cfg, now: pd.Timestamp) -> list[dict]:
     return out
 
 
+FRESH_5M = ("NQ=F", "ES=F", "GC=F", "CL=F", "^OMX", "BTC-USD", "AAPL", "NVDA")
+RELEASE_SERIES = {"CPI": ("CPIAUCSL", "KPI USA"), "NFP": ("PAYEMS", "Jobbrapporten (NFP)")}
+
+
+def check_freshness(store, cfg, now: pd.Timestamp) -> list[dict]:
+    """Agent 02: är datan aktuell? Kurser under handelstid, dagskurser, nyheter och publicerad makro."""
+    from core import freshness
+    out = []
+    for t in FRESH_5M:                                   # 5m-staplar under respektive marknads handelstid
+        if not freshness.in_trading_hours(t, now):
+            continue
+        age = freshness.bar_age(store, t, "5m", now)
+        m = age.get("minuter")
+        if m is None:
+            out.append(_f(VARNING, "02", "aktualitet", f"{t}: inga 5m-staplar trots att marknaden är öppen"))
+        elif m > 45:
+            out.append(_f(FEL if m > 180 else VARNING, "02", "aktualitet",
+                          f"{t}: senaste 5m-stapel är {freshness.age_text(m)} gammal fast marknaden är öppen"))
+    with store.conn() as c:                              # dagskurser: senaste handelsdagen ska finnas
+        rows = c.execute("SELECT ticker, MAX(date) FROM prices WHERE ticker IN (?,?,?,?) GROUP BY ticker",
+                         ("NQ=F", "^OMX", "AAPL", "GC=F")).fetchall()
+    for t, d in rows:
+        lag = (now.tz_convert("Europe/Stockholm").normalize().tz_localize(None) - pd.Timestamp(d)).days
+        if lag > 4:
+            out.append(_f(VARNING, "02", "aktualitet", f"{t}: senaste dagskurs är från {d} ({lag} dagar sedan)"))
+    news = store.get_news(None, limit=1)
+    if news.empty:
+        out.append(_f(VARNING, "02", "nyheter", "Inga nyheter i databasen"))
+    else:
+        pub = pd.Timestamp(news["published"].iloc[0])
+        pub = pub.tz_localize("UTC") if pub.tzinfo is None else pub
+        h = (now - pub).total_seconds() / 3600
+        loc = now.tz_convert("Europe/Stockholm")
+        daytime = loc.dayofweek < 5 and 8 <= loc.hour < 23
+        if h > 36 or (daytime and h > 6):
+            out.append(_f(FEL if h > 36 else VARNING, "02", "nyheter",
+                          f"Senaste nyheten är {h:.0f} timmar gammal – nyhetsflödet uppdateras inte"))
+    ev = store.get_events(list(RELEASE_SERIES))
+    for kind, (sid, label) in RELEASE_SERIES.items():  # publicerad makro ska finnas i databasen inom 2 dygn
+        past = ev[(ev["kind"] == kind) & (ev["ts"] < now - pd.Timedelta(hours=48)) & (ev["ts"] > now - pd.Timedelta(days=45))] \
+            if not ev.empty else ev
+        if past.empty:
+            continue
+        rel = pd.Timestamp(past["ts"].max())
+        want = (rel.tz_convert("America/New_York").tz_localize(None).normalize().replace(day=1) - pd.DateOffset(months=1))
+        ser = store.get_series("FRED", sid)
+        last = pd.Timestamp(ser.index.max()) if ser is not None and not ser.empty else None
+        if last is None or last < want:
+            from analysis.reports import _month_sv
+            out.append(_f(VARNING, "02", "makro", f"{label} publicerades {rel:%-d/%-m} (gäller {_month_sv(want)}) men senaste "
+                                                 f"värdet i databasen gäller {_month_sv(last)}" if last is not None else
+                                                 f"{label} publicerades {rel:%-d/%-m} men serien {sid} saknas"))
+    return out
+
+
 def check_signals(bus, since: pd.Timestamp, now: pd.Timestamp) -> list[dict]:
     """Agent 05: logiskt konsistenta förslag (stopp/mål på rätt sida, ingen signal från framtiden)."""
     m = bus.latest(SIGNALS)
@@ -254,6 +309,7 @@ def audit(ctx, pipeline: list[str], now: pd.Timestamp | None = None) -> dict:
     for fn in ((lambda: check_agents(store, cfg, since, pipeline)) if run_mode else (lambda: []),
                lambda: check_message_flood(bus, since, int(cfg.get_path("ops.max_messages_per_run", 60))),
                lambda: check_data(store, cfg, now),
+               lambda: check_freshness(store, cfg, now),
                lambda: check_signals(bus, since, now),
                lambda: check_risk(bus, since),
                lambda: check_analysis(bus, since)):

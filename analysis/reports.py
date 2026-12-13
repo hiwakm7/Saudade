@@ -148,6 +148,41 @@ def gather(store, cfg, now: pd.Timestamp | None = None) -> dict:
     return out
 
 
+MONTHS_SV = ["jan", "feb", "mars", "april", "maj", "juni", "juli", "aug", "sep", "okt", "nov", "dec"]
+
+
+def _month_sv(d) -> str:
+    t = pd.Timestamp(d)
+    return f"{MONTHS_SV[t.month - 1]} {t.year}"
+
+
+def data_asof(store, now: pd.Timestamp) -> str:
+    """En rad om hur färsk datan är: kurser, intradag, nyheter och makro (med tid och ålder)."""
+    from core import freshness
+    loc = lambda t: _local(pd.Timestamp(t))
+    age = lambda t: freshness.age_text((now - (pd.Timestamp(t).tz_localize("UTC") if pd.Timestamp(t).tzinfo is None
+                                                else pd.Timestamp(t))).total_seconds() / 60)
+    parts = []
+    with store.conn() as c:
+        d = c.execute("SELECT MAX(date) FROM prices WHERE ticker IN ('NQ=F','ES=F','^OMX')").fetchone()[0]
+        b = c.execute("SELECT MAX(ts) FROM bars WHERE ticker IN ('NQ=F','ES=F') AND interval='5m'").fetchone()[0]
+        n = c.execute("SELECT MAX(published) FROM news").fetchone()[0]
+        cpi = c.execute("SELECT MAX(date) FROM series WHERE series_id='CPIAUCSL'").fetchone()[0]
+        kpif = c.execute("SELECT MAX(date) FROM series WHERE series_id='SE_KPIF'").fetchone()[0]
+    if d:
+        parts.append(f"dagskurser t.o.m. {pd.Timestamp(d):%-d/%-m}")
+    if b:
+        open_now = freshness.in_trading_hours("NQ=F", now)
+        parts.append(f"NQ/ES 5m {loc(b):%-d/%-m %H:%M} ({age(b)} sedan{', marknaden öppen' if open_now else ', marknaden stängd'})")
+    if n:
+        parts.append(f"senaste nyhet {loc(n):%-d/%-m %H:%M} ({age(n)} sedan)")
+    if cpi:
+        parts.append(f"KPI USA {_month_sv(cpi)}")
+    if kpif:
+        parts.append(f"KPIF {_month_sv(kpif)}")
+    return f"Datans aktualitet vid {_local(now):%-d/%-m %H:%M}: " + " · ".join(parts) + "."
+
+
 def market_bias(store, cfg, symbols: list[str]) -> dict:
     """Köp-/säljläge per horisont för fokusinstrumenten (analysis/bias.py). Tom dict om något fallerar."""
     from analysis.bias import assess_all
@@ -274,7 +309,9 @@ def build_summary(store, cfg, now: pd.Timestamp | None = None, base: dict | None
         sections.append({"id": h, "rubrik": HORIZON_TITLE[h], "block": blocks})
     if (g.get("lage") or {}).get("vecka"):
         from analysis.bias import section as bias_section
-        sections.insert(0, bias_section(g["lage"]["vecka"], "vecka"))
+        sec = bias_section(g["lage"]["vecka"], "vecka")
+        sec["block"].insert(0, _text(_safe(data_asof, store, now, default="") or "Datans aktualitet okänd."))
+        sections.insert(0, sec)
     loc = _local(now)
     return {"titel": f"Sammanfattning – vad kan vi förvänta oss ({loc:%Y-%m-%d})",
             "skapad": now.isoformat(timespec="seconds"), "period": "sammanfattning",

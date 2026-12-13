@@ -84,7 +84,7 @@ td.nw,th.nw{white-space:nowrap}
 .chead .nm{font-size:13px;color:var(--mut)}
 .mstat{font-size:13px;display:inline-flex;align-items:center;gap:6px}
 .mstat i{width:7px;height:7px;border-radius:50%;display:inline-block;background:var(--mut)}
-.mstat.open i{background:var(--up)}
+.mstat.open i{background:var(--up)}.mstat.late i{background:var(--w)}.mstat.late{color:var(--w)}
 .ctools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:0 20px 12px}
 .cwrap{position:relative;background:#131722;border-top:1px solid var(--line)}
 #cv{display:block;width:100%;height:560px;touch-action:pan-y;cursor:crosshair}
@@ -335,12 +335,30 @@ function show(p){if(!LOADERS[p])p="oversikt";ST.page=p;save();
   if(p=="oversikt")reqDraw()}
 
 /* ============================================================ huvud: hämtningstid och datastatus */
+/* Marknadens öppettider i svensk tid (samma regler som core/freshness.py) – räknas när sidan visas */
+const sthlm=d=>{const p={};dtf({weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(d).forEach(x=>p[x.type]=x.value);
+  const wd=["mån","tis","ons","tors","fre","lör","sön"].findIndex(w=>String(p.weekday).toLowerCase().startsWith(w));return [wd,(+p.hour)*60+(+p.minute)]};
+function mclass(t){return /-USD$/.test(t)?"krypto":(/=F$/.test(t)||t=="DX-Y.NYB")?"cme":(/\.ST$/.test(t)||t=="^OMX")?"sverige":"usa_aktie"}
+function isOpen(t,d=new Date()){const [wd,m]=sthlm(d),k=mclass(t);
+  if(k=="krypto")return true;
+  if(k=="cme"){if(wd==5)return false;if(wd==6)return m>=23*60;if(wd==4&&m>=22*60)return false;return !(m>=22*60&&m<23*60)}
+  if(wd>=5)return false;if(k=="sverige")return m>=9*60&&m<17*60+30;return m>=15*60+30&&m<22*60}
+const ageMin=t=>{const x=typeof t=="number"?t*1000:Date.parse(t);return isNaN(x)?null:(Date.now()-x)/60000};
+const ageTxt=m=>m==null?"–":m<90?`${Math.round(m)} min`:m<48*60?`${nf(m/60,m<600?1:0)} h`:`${Math.round(m/1440)} dygn`;
+const SNAP=()=>window.STATIC_DATA&&window.STATIC_DATA.meta&&window.STATIC_DATA.meta.skapad_utc;
 async function header(){const [ds,ov,meta]=await Promise.all([get("/api/datastatus"),get("/api/overview"),get("/api/meta")]);
   const st=ds.status||{},d=$("h-dot");
-  const late=st.aktuell===false;d.className="dot "+(st.aktuell==null?"":late?"late":"ok");
-  d.querySelector("span").textContent=st.aktuell==null?"Ingen data ännu":late?"Data fördröjd":"Data aktuell";
-  if(late&&st.fordrojda)d.title="Fördröjd under handelstid: "+st.fordrojda.join(", ");
-  let ft=null;if(window.STATIC_DATA&&window.STATIC_DATA.meta)ft=window.STATIC_DATA.meta.skapad;
+  let late=st.aktuell===false,txt=st.aktuell==null?"Ingen data ännu":late?"Data fördröjd":"Data aktuell",tip=late&&st.fordrojda?"Fördröjd under handelstid: "+st.fordrojda.join(", "):"";
+  if(SNAP()){            /* statisk sida: jämför datans tid per marknad med klockan NU */
+    const L=window.STATIC_DATA.meta.senaste_data||{},MK={cme:"NQ=F",usa_aktie:"AAPL",sverige:"^OMX",krypto:"BTC-USD"},NM={cme:"terminer",usa_aktie:"USA-aktier",sverige:"Stockholm",krypto:"krypto"};
+    const open=Object.keys(MK).filter(k=>isOpen(MK[k]));
+    const stale=open.map(k=>[k,L[k]?ageMin(L[k].t):null]).filter(([k,m])=>m==null||m>45);
+    late=stale.length>0;
+    txt=late?`Data fördröjd · ${NM[stale[0][0]]} ${ageTxt(stale[0][1])} gammal`:open.length?"Data aktuell":"Marknaderna stängda";
+    tip=open.map(k=>`${NM[k]}: senaste data för ${ageTxt(L[k]?ageMin(L[k].t):null)} sedan`).join(" · ")||"Alla marknader stängda just nu";}
+  d.className="dot "+(st.aktuell==null&&!SNAP()?"":late?"late":"ok");d.querySelector("span").textContent=txt;d.title=tip;
+  let ft=null;if(SNAP())ft=fmt(SNAP(),{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})+` (för ${ageTxt(ageMin(SNAP()))} sedan)`;
+  else if(window.STATIC_DATA&&window.STATIC_DATA.meta)ft=window.STATIC_DATA.meta.skapad;
   else{const a=(ov.agenter||[]).find(x=>x.agent=="02");ft=a&&a.last_ok?fmt(a.last_ok,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}):null}
   $("h-fetch").textContent=ft||"–";
   $("demo").hidden=!(meta.demo||ov.demo||(window.STATIC_DATA&&window.STATIC_DATA.meta&&window.STATIC_DATA.meta.demo))}
@@ -367,9 +385,11 @@ async function loadChart(){const key=ST.ticker+"|"+ST.iv;CH.key=key;RENDERED.ove
   CH.d=d;CH.bars=d.bars||[];CH.days=CH.bars.map(r=>dayKey(r[0]));CH.ver=(CH.ver||0)+1;CH.off=0;CH.sel=null;CH.bw=$("cv").clientWidth<600?6:8;
   const k=d.kurs||{};$("c-name").textContent=(d.namn||ST.ticker)+" · "+ST.ticker;
   $("c-px").textContent=nf(k.senaste);$("c-chg").innerHTML=ok(k.forandring)?pc(k.forandring,2)+` <span class="mut small">i dag</span>`:`<span class="mut">–</span>`;
-  const ms=$("c-mstat");ms.className="mstat"+(k.oppen?" open":"");
-  ms.querySelector("span").textContent=!CH.bars.length?"Ingen data ännu":k.oppen?"Öppen":
-    (k.handelstid?"Data fördröjd · senaste avslut ":"Stängd · senaste avslut ")+fdt(k.senaste_data_t||CH.bars[CH.bars.length-1][0]);
+  const lt=k.senaste_data_t||(CH.bars.length?CH.bars[CH.bars.length-1][0]:null),open=isOpen(ST.ticker),am=lt!=null?ageMin(lt):null;
+  const live=open&&am!=null&&am<=(ST.iv=="5m"?45:ST.iv=="60m"?90:1e9);
+  const ms=$("c-mstat");ms.className="mstat"+(live?" open":open?" late":"");
+  ms.querySelector("span").textContent=!CH.bars.length?"Ingen data ännu":live?`Öppen · senaste data för ${ageTxt(am)} sedan`:
+    (open?`Öppen · data fördröjd ${ageTxt(am)} · senaste `:"Stängd · senaste avslut ")+fdt(lt);
   const e=$("c-empty");e.style.display=CH.bars.length?"none":"flex";e.textContent=`Ingen data ännu för ${ST.ticker} i tidsramen ${IVL[ST.iv]}.`;
   sidePanel();drawChart()}
 function setup(cv){const dpr=Math.min(2,window.devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;
@@ -549,7 +569,8 @@ function utfall(r){if(r.utfall==null)return N0(null);if(r.prognos==null)return `
 const NEWS_GRP=t=>MAG7.includes(t)?"Mag7":(IDX.includes(t)||t=="MARKNAD")?"Index":CMD.includes(t)?"Råvaror":null;
 async function loadNews(){const d=await get("/api/news?n=400");
   seg("nw-f",[["alla","Alla"],["high","HIGH"],["Mag7","Mag7"],["Index","Index"],["Råvaror","Råvaror"]],ST.nw,v=>{ST.nw=v;save();loadNews()});
-  let rows=(d.nyheter||[]).filter(x=>["high","mid"].includes(String(x.impact).toLowerCase())&&NEWS_GRP(x.ticker));
+  let rows=(d.nyheter||[]).filter(x=>["high","mid"].includes(String(x.impact).toLowerCase())&&NEWS_GRP(x.ticker)&&ageMin(x.published)!=null&&ageMin(x.published)<14*1440)
+    .sort((a,b)=>Date.parse(b.published)-Date.parse(a.published));
   if(ST.nw=="high")rows=rows.filter(x=>String(x.impact).toLowerCase()=="high");else if(ST.nw!="alla")rows=rows.filter(x=>NEWS_GRP(x.ticker)==ST.nw);
   rows=rows.slice(0,60);
   $("nw").innerHTML=rows.length?rows.map(x=>{const hi=String(x.impact).toLowerCase()=="high";

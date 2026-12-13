@@ -122,3 +122,26 @@ def test_agent_not_run_is_flagged_and_notify_dedupes(ctx):
     assert res["status"] == "FEL" and any("körde inte" in f["text"] for f in res["fynd"])
     first = sv.to_notify(ctx.store, res)
     assert first and sv.to_notify(ctx.store, res) == []                      # samma fynd notiseras inte igen
+
+
+def _bars(ctx, t, last):
+    idx = pd.date_range(end=last, periods=3, freq="5min", tz="UTC")
+    ctx.store.upsert_bars(t, "5m", pd.DataFrame({"open": 1.0, "high": 1.0, "low": 1.0, "close": 1.0, "volume": 1}, index=idx))
+
+
+def test_stale_prices_flagged_only_when_market_open(ctx):
+    _bars(ctx, "NQ=F", "2026-12-11 21:55")                       # fredag strax före stängning
+    sat = pd.Timestamp("2026-12-12 12:00", tz="UTC")             # lördag: terminer stängda
+    mon = pd.Timestamp("2026-12-14 10:00", tz="UTC")             # måndag: öppen
+    assert not [f for f in sv.check_freshness(ctx.store, ctx.config, sat) if "NQ=F" in f["text"]]
+    f = [f for f in sv.check_freshness(ctx.store, ctx.config, mon) if "NQ=F" in f["text"]]
+    assert f and f[0]["niva"] == "FEL" and "gammal fast marknaden är öppen" in f[0]["text"]
+
+
+def test_old_news_flagged(ctx):
+    with ctx.store.conn() as c:
+        c.execute("INSERT INTO news (id, ticker, published, title, link, source, impact) VALUES (?,?,?,?,?,?,?)",
+                  ("n1", "AAPL", "2026-12-10T08:00:00+00:00", "Gammal rubrik", "x", "test", "mid"))
+    f = [x for x in sv.check_freshness(ctx.store, ctx.config, pd.Timestamp("2026-12-14 10:00", tz="UTC"))
+         if x["kontroll"] == "nyheter"]
+    assert f and f[0]["niva"] == "FEL" and "timmar gammal" in f[0]["text"]
