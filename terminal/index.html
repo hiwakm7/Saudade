@@ -52,6 +52,14 @@ h2.sec .sub{font-size:13px;color:var(--mut);font-weight:400}
 .seg{display:inline-flex;flex-wrap:wrap;gap:4px;padding:3px;background:var(--raised);border:1px solid var(--line);border-radius:12px}
 .seg button{border:0;background:none;color:var(--mut);min-height:38px;padding:0 12px;border-radius:9px;cursor:pointer;font-size:13.5px;white-space:nowrap}
 .seg button.on{background:var(--panel);color:var(--txt);box-shadow:0 0 0 1px var(--line)}
+.sel{position:relative;display:inline-flex;max-width:100%}
+.sel select{max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+@media (max-width:700px){.sel,.sel select{width:100%}}
+.sel select{appearance:none;-webkit-appearance:none;min-height:44px;min-width:190px;padding:0 40px 0 14px;border-radius:12px;border:1px solid var(--line);background:var(--raised);color:var(--txt);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.sel select:hover{border-color:#334155}.sel select:focus-visible{outline:2px solid var(--acc,#22D3EE);outline-offset:2px}
+.sel::after{content:"";position:absolute;right:16px;top:50%;width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.sel select option{background:#0D1322;color:#F1F5F9}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--raised);color:var(--txt);cursor:pointer;font-size:14px}
 .btn:hover{border-color:var(--acc)}
 .btn.acc{border-color:var(--acc);color:var(--acc)}
@@ -150,7 +158,7 @@ iframe.rep{width:100%;height:75vh;border:1px solid var(--line);border-radius:12p
         <div><div class="nm" id="c-name">–</div><div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;margin-top:6px">
           <span class="px" id="c-px">–</span><span class="num" id="c-chg">–</span><span class="mstat" id="c-mstat"><i></i><span>–</span></span></div></div>
       </div>
-      <div class="ctools"><div class="seg" id="c-grp"></div><div class="seg" id="c-sym"></div></div>
+      <div class="ctools"><div class="seg" id="c-grp"></div><label class="sel"><span class="vh">Välj instrument</span><select id="c-sym"></select></label></div>
       <div class="ctools"><div class="seg" id="c-iv"></div>
         <button class="tog" data-tog="liq">Likviditetsnivåer <b>PÅ</b></button>
         <button class="tog" data-tog="ev">Händelser <b>PÅ</b></button>
@@ -345,7 +353,9 @@ function chartTickers(){const t=ST.ticker;const g=Object.keys(GROUPS).find(k=>GR
 function chartTools(meta){const names={};Object.values(meta.grupper||{}).forEach(a=>a.forEach(x=>names[x.ticker]=x.namn));
   const {grp,list}=chartTickers();const groups=[...Object.keys(GROUPS),...(grp=="Övrigt"?["Övrigt"]:[])];
   seg("c-grp",groups.map(g=>[g,g]),grp,g=>{if(g=="Övrigt")return;openChart(GROUPS[g][0])});
-  seg("c-sym",list.map(t=>[t,t.replace("=F","").replace("^","")]),ST.ticker,t=>openChart(t));
+  const sel=$("c-sym"),short=t=>t.replace("=F","").replace("^","");
+  sel.innerHTML=list.map(t=>`<option value="${esc(t)}"${t==ST.ticker?" selected":""}>${esc(short(t))}${names[t]&&names[t]!=t?" – "+esc(names[t]):""}</option>`).join("");
+  sel.onchange=()=>openChart(sel.value);
   seg("c-iv",IVS,ST.iv,iv=>{ST.iv=iv;save();loadChart()});
   document.querySelectorAll("[data-tog]").forEach(b=>{togUI(b,ST.tog[b.dataset.tog]);b.onclick=()=>{const k=b.dataset.tog;ST.tog[k]=!ST.tog[k];save();togUI(b,ST.tog[k]);drawChart()}})}
 function openChart(t,iv){ST.ticker=t;if(iv)ST.iv=iv;save();if(ST.page!="oversikt")show("oversikt");else loadOversikt();window.scrollTo({top:0,behavior:"smooth"})}
