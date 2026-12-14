@@ -335,8 +335,11 @@ instruments       = ["NQ=F", "ES=F", "GC=F", "SI=F", "AAPL", "MSFT", "GOOGL", "A
 smt_pair_stocks   = "NQ=F"      # Mag7 jämförs mot NQ (övriga par: [strategies.smt_pairs])
 variants          = ["intradag", "swing"]
 ltf               = "5m"
-sessions          = { london = ["02:00", "05:00"], ny_am = ["09:30", "12:00"] }   # New York-tid, bara intradag
-intraday_close    = "12:00"     # intradagspositioner stängs senast när lunchen börjar (NY)
+sessions          = { london = ["02:00", "05:00"], ny_am = ["09:30", "12:00"] }   # terminer, New York-tid, intradag
+intraday_close    = "22:30"     # terminer: intradagspositioner stängs senast 22:30 svensk tid
+intraday_close_tz = "Europe/Stockholm"
+stock_session     = ["09:30", "16:00"]   # aktier: entry bara under ordinarie handel (NY), även swing
+stock_intraday_close = "16:00"  # aktier: intradag stängs vid börsens stängning (NY)
 news_events       = ["CPI", "NFP", "FOMC"]   # + ForexFactorys HIGH-händelser för USD
 news_block_before_min = 15      # ingen entry 15 min före – 15 min efter; intradag stängs före nyheten
 news_block_after_min  = 15

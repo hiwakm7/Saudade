@@ -15,11 +15,11 @@ Regler (enligt användarens beskrivning):
 Köp är samma regler spegelvända i en upptrend.
 
 Två varianter (körs och redovisas var för sig):
-  intradag  entry bara i London-sessionen (02:00–05:00 NY) eller New York AM (09:30–12:00 NY);
-            positionen stängs senast när lunchen börjar (12:00 NY) – därefter inga order eller positioner.
-            Målen kan vara 5m- eller 4h-nivåer.
-  swing     entry när som helst; positionen ligger kvar tills målet eller stoppet nås. Bara 4h-nivåer
-            (eller 2R) som mål.
+  intradag  terminer: entry i London-sessionen (02:00–05:00 NY) eller New York AM (09:30–12:00 NY),
+            stängs senast 22:30 svensk tid. Aktier: entry bara under ordinarie handel (09:30–16:00 NY),
+            stängs vid börsens stängning. Målen kan vara 5m- eller 4h-nivåer.
+  swing     terminer: entry när som helst; aktier: bara under ordinarie handel. Positionen ligger kvar
+            tills målet eller stoppet nås. Bara 4h-nivåer (eller 2R) som mål.
 Högvolatila nyheter (KPI/NFP/FOMC och ForexFactorys HIGH-händelser för USD): ingen entry från 15 min
 före till 15 min efter. Intradagspositioner stängs före publiceringen; swingpositioner ligger kvar.
 
@@ -202,6 +202,8 @@ def run_s5(b5: pd.DataFrame, p5: pd.DataFrame | None, b4: pd.DataFrame, p: dict,
     for a, b in windows:
         in_window |= (end_min > a) & (end_min <= b)
     close_min = _hm(p.get("intraday_close", "12:00"))
+    close_tz = p.get("intraday_close_tz", NY)
+    window_all = bool(p.get("window_all_variants", False))   # aktier: ordinarie handel även för swing
     news = news if news is not None else np.array([], dtype=np.int64)
     before = int(p.get("news_block_before_min", 15)) * 60_000_000_000
     after = int(p.get("news_block_after_min", 15)) * 60_000_000_000
@@ -222,7 +224,7 @@ def run_s5(b5: pd.DataFrame, p5: pd.DataFrame | None, b4: pd.DataFrame, p: dict,
 
     def cutoff_after(ts_ns: int) -> int:
         """Nästa tidpunkt kl. intraday_close (NY) efter ts."""
-        t = pd.Timestamp(ts_ns, tz="UTC").tz_convert(NY)
+        t = pd.Timestamp(ts_ns, tz="UTC").tz_convert(close_tz)
         cut = t.normalize() + pd.Timedelta(minutes=close_min)
         if cut <= t:
             cut += pd.Timedelta(days=1)
@@ -283,7 +285,8 @@ def run_s5(b5: pd.DataFrame, p5: pd.DataFrame | None, b4: pd.DataFrame, p: dict,
             if setup.phase == "mss" and open_tr is None and setup.fvg is not None and i > setup.ltf_i:
                 bot, top = setup.fvg
                 fire = (max(o[i], c[i]) < bot) if d < 0 else (min(o[i], c[i]) > top)
-                allowed = not news_block(i) and (not intraday or (in_window[i] and not news_ahead(i)))
+                allowed = not news_block(i) and (not intraday or not news_ahead(i)) \
+                    and (in_window[i] or (not intraday and not window_all))
                 if fire and not allowed:
                     setup = None                      # MSS utanför tillåten tid → ingen order
                     fire = False
@@ -390,6 +393,15 @@ class Strategi5Aggressiv:
         stock_pair = params.get("smt_pair_stocks", "NQ=F")
         self.pairs = {**{t: stock_pair for t in params.get("stocks", [])}, **pairs}
 
+    def params_for(self, symbol: str) -> dict:
+        """Aktier: bara ordinarie handel (båda varianterna), intradag stängs vid börsens stängning.
+        Terminer: London/NY AM, intradag stängs vid [intraday_close] i [intraday_close_tz]."""
+        if symbol in set(self.p.get("stocks", [])):
+            st = self.p.get("stock_session", ["09:30", "16:00"])
+            return {**self.p, "sessions": {"ordinarie": st}, "intraday_close": self.p.get("stock_intraday_close", st[1]),
+                    "intraday_close_tz": NY, "window_all_variants": True}
+        return self.p
+
     def evaluate(self, store: Storage, symbol: str) -> list[dict]:
         tf = self.p.get("ltf", "5m")
         b5 = store.get_bars(symbol, tf)
@@ -401,7 +413,7 @@ class Strategi5Aggressiv:
         news = news_times(store, self.p.get("news_events", ["CPI", "NFP", "FOMC"]))
         out = []
         for mode in self.p.get("variants", ["intradag", "swing"]):
-            trades, setup, trend = run_s5(b5, p5, b4, self.p, pair or "paret", mode, news)
+            trades, setup, trend = run_s5(b5, p5, b4, self.params_for(symbol), pair or "paret", mode, news)
             split = b5.index[int(len(b5) * self.train_fraction)]
             st = trade_stats(trades, self.p.get("risk_per_trade", 0.01), split)
             closed = [t for t in trades if t.exit_reason]

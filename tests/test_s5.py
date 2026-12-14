@@ -110,3 +110,26 @@ def test_htf_trend_and_target_choice():
     assert price == 7.9 and "5m" in why                 # närmaste botten med minst 2R (8,6 ger bara 0,8R)
     price, why = _target(-1, 9.0, 5.0, 2.0, htf, [], [])
     assert price == -1.0 and why == "2R"                # ingen nivå långt nog → 2R
+
+
+def test_futures_close_2230_stockholm_and_stocks_regular_hours():
+    from strategy.s5_aggressiv import Strategi5Aggressiv
+    s = Strategi5Aggressiv({"stocks": ["AAPL"], "intraday_close": "22:30", "intraday_close_tz": "Europe/Stockholm"}, {})
+    fut, stock = s.params_for("NQ=F"), s.params_for("AAPL")
+    assert fut["intraday_close"] == "22:30" and stock["sessions"] == {"ordinarie": ["09:30", "16:00"]}
+    assert stock["window_all_variants"] and stock["intraday_close"] == "16:00"
+    n_fut = n_stock = 0
+    for seed in range(1, 7):
+        b5, p5, b4, news = _market(seed)
+        for t, _ in [(t, None) for t in run_s5(b5, p5, b4, {**fut, "require_smt": False}, "P", "intradag", news)[0]]:
+            end = (t.entry_ts + BAR).tz_convert("Europe/Stockholm")
+            cut = end.normalize() + pd.Timedelta(hours=22, minutes=30)
+            cut = cut if cut > end else cut + pd.Timedelta(days=1)
+            assert t.exit_ts is None or t.exit_ts.tz_convert("Europe/Stockholm") < cut
+            n_fut += 1
+        for mode in ("intradag", "swing"):
+            for t in run_s5(b5, p5, b4, {**stock, "require_smt": False}, "P", mode, news)[0]:
+                e = (t.entry_ts + BAR).tz_convert(NY)
+                assert 9 * 60 + 30 < e.hour * 60 + e.minute <= 16 * 60      # bara ordinarie handel
+                n_stock += 1
+    assert n_fut > 0 and n_stock > 0

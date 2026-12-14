@@ -31,8 +31,9 @@ varje vardag kl. 22:00 och en veckorapport varje söndag kl. 10:00.
 ### Strategi 5 – aggressiv (intradag och swing)
 4h-riktning och 4h-nivåer → svep av 4h-topp (nedtrend) eller 4h-botten (upptrend) → nytt svep på 5m med
 SMT mot paret → MSS (hel kropp stänger bortom en befintlig FVG) → entry vid stängningen. Stopp på den gamla
-toppen/botten, mål närmaste gamla botten/topp eller 4h-FVG/IFVG med minst 1:2. Intradag bara i London och
-NY AM, stängs 12:00 NY; swing ligger kvar till mål eller stopp. Ingen entry runt högvolatila nyheter.
+toppen/botten, mål närmaste gamla botten/topp eller 4h-FVG/IFVG med minst 1:2. Intradag: terminer i London och
+NY AM, stängs senast 22:30 svensk tid; aktier bara under ordinarie handel, stängs vid börsens stängning.
+Swing ligger kvar till mål eller stopp (aktier tar entry bara under ordinarie handel). Ingen entry runt högvolatila nyheter.
 Backtestas på 5m-historiken och följs framåt i facit. Se `strategy/s5_aggressiv.py`.
 
 ### Strategi 4 – agent 05:s egen regimstrategi
