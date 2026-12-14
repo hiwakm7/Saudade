@@ -331,7 +331,10 @@ class Storage:
             r = c.execute("SELECT last_run FROM jobs WHERE name=?", (name,)).fetchone()
         if not r or not r[0]:
             return True
-        return pd.Timestamp.now(tz="UTC") - pd.Timestamp(r[0]) >= pd.Timedelta(hours=hours)
+        # Marginal: körningarna startar ungefär varje timme (:07–:11) och jobbet räknar från när det blev
+        # klart – utan marginal hoppas ett timjobb över varannan körning. 10 % av intervallet, 5–15 min.
+        slack = min(max(hours * 0.10, 5 / 60), 0.25, hours * 0.5)
+        return pd.Timestamp.now(tz="UTC") - pd.Timestamp(r[0]) >= pd.Timedelta(hours=max(hours - slack, 0))
 
     def job_done(self, name: str) -> None:
         with self.conn() as c:
