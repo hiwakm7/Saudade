@@ -156,7 +156,7 @@ def _lock_params(root: Path) -> dict | None:
 
 def _unlock_db(root: Path, blob: bytes) -> bytes:
     params = _lock_params(root)
-    codes = [c for c in (L.code(), L.code(old=True)) if c]
+    codes = list(dict.fromkeys(L.code_variants() + L.code_variants(old=True)))
     if not params or not codes:
         raise L.LockError("Databasen på data-state är låst men SAUDADE_KOD saknas i miljön – körningen "
                           "stoppas så att historiken inte skrivs över")
@@ -193,8 +193,8 @@ def _lock_pages(wt: Path, site_index: Path | None, lk: "L.Keyring", params_root:
             if lvl in lk.keys and f is not None and f.exists():
                 contents.append((f.read_text(encoding="utf-8"), [lvl]))
         idx.write_text(lk.lock_html(contents), encoding="utf-8")
-    old = L.code(old=True)
-    readers = [lk] + ([L.Keyring({3: old}, lk.params)] if old else [])
+    others = [c for c in dict.fromkeys(L.code_variants() + L.code_variants(old=True)) if c != L.code()]
+    readers = [lk] + [L.Keyring({3: c}, lk.params) for c in others]
     for f in sorted((wt / "reports").glob("*.html")):
         html = f.read_text(encoding="utf-8", errors="replace")
         if L.is_locked(html):

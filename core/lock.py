@@ -20,6 +20,7 @@ import gzip
 import json
 import os
 import secrets
+import unicodedata
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
@@ -39,9 +40,24 @@ class LockError(RuntimeError):
     """Databasen är låst och koden saknas eller är fel – körningen ska stoppa, inte börja om."""
 
 
+def normalize(v: str | None) -> str:
+    """Samma tolkning som sidan: utan mellanslag i kanterna, utan omslutande citattecken, Unicode NFC
+    (å/ä/ö kodas lika oavsett enhet)."""
+    v = unicodedata.normalize("NFC", (v or "").strip())
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+        v = unicodedata.normalize("NFC", v[1:-1].strip())
+    return v
+
+
 def code(old: bool = False) -> str | None:
-    v = os.environ.get(ENV_OLD if old else ENV, "").strip()
+    v = normalize(os.environ.get(ENV_OLD if old else ENV))
     return v or None
+
+
+def code_variants(old: bool = False) -> list[str]:
+    """Koden som den tolkas nu och som den stod i miljön (äldre lås kan ha gjorts med den otolkade)."""
+    raw = os.environ.get(ENV_OLD if old else ENV, "").strip()
+    return list(dict.fromkeys(v for v in (normalize(raw), raw) if v))
 
 
 def level_codes() -> dict[int, str]:
@@ -49,7 +65,7 @@ def level_codes() -> dict[int, str]:
     av en högre nivå hoppas över (samma kod kan inte ge två behörigheter)."""
     out: dict[int, str] = {}
     for lvl in (3, 2, 1):
-        c = os.environ.get(LEVEL_ENV[lvl], "").strip()
+        c = normalize(os.environ.get(LEVEL_ENV[lvl]))
         if c and c not in out.values():
             out[lvl] = c
     return out if 3 in out else {}
@@ -177,6 +193,7 @@ button:disabled{opacity:.6;cursor:wait}
   const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   const txt=u=>btoa(String.fromCharCode(...u));
   const KEY="saudade:nyckel:"+L.salt, $=id=>document.getElementById(id);
+  const norm=v=>{v=String(v||"").trim().normalize("NFC");if(v.length>=2&&v[0]==v[v.length-1]&&String.fromCharCode(34,39).includes(v[0]))v=v.slice(1,-1).trim().normalize("NFC");return v};
   const S={get:k=>{try{return localStorage.getItem(k)||sessionStorage.getItem(k)}catch(e){return null}},
            del:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
   if(/[?&]logga-ut\\b/.test(location.search)){S.del(KEY);$("e").textContent="Du är utloggad på den här enheten."}
@@ -199,7 +216,7 @@ button:disabled{opacity:.6;cursor:wait}
   $("f").addEventListener("submit",async ev=>{
     ev.preventDefault();$("b").disabled=true;$("e").textContent="";
     try{
-      const base=await crypto.subtle.importKey("raw",new TextEncoder().encode($("k").value.trim()),"PBKDF2",false,["deriveBits"]);
+      const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(norm($("k").value)),"PBKDF2",false,["deriveBits"]);
       const raw=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:bin(L.salt),iterations:L.iter},base,256));
       const pt=await open(raw);
       if(!pt)throw new Error("fel");

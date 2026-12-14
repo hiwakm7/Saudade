@@ -181,3 +181,39 @@ def test_save_state_locks_levels(tmp_path, monkeypatch):
     assert L.Keyring({3: C2}, params).unlock_html(wk)[0] == "<html>veckoanalys</html>"
     with pytest.raises(L.LockError):
         L.Keyring({3: C2}, params).unlock_html(day)
+
+
+def test_normalize_quotes_space_and_nfc():
+    import unicodedata
+    assert L.normalize('  "min kod"  ') == "min kod" and L.normalize("'abc'") == "abc"
+    assert L.normalize(unicodedata.normalize("NFD", "kåsa")) == "kåsa"
+
+
+def test_quoted_env_code_still_opens_old_lock_and_relocks_clean(tmp_path, monkeypatch):
+    import json
+    from core.state import restore_state, save_state
+    remote, work, db, site, rep = _repo(tmp_path)
+    monkeypatch.setenv("SAUDADE_KOD", '"min kod"')
+    monkeypatch.setattr(L, "normalize", lambda v: (v or "").strip())       # som före rättningen: citattecknen med
+    save_state(work, db, site, rep)
+    monkeypatch.undo()
+    monkeypatch.setenv("SAUDADE_KOD", '"min kod"')
+    work2 = tmp_path / "w2"
+    _git("clone", "-q", str(remote), str(work2), cwd=tmp_path)
+    assert restore_state(work2, work2 / "data" / "agents.db")["status"] == "återställd"
+    save_state(work2, work2 / "data" / "agents.db", None, None)
+    params = json.loads(_show(remote, "state/lock.json"))
+    page = _show(remote, "reports/rapport_2026-12-14.html").decode()
+    assert L.Keyring({3: "min kod"}, params).unlock_html(page)[0] == "<html>rapport HEMLIG</html>"
+
+
+def test_lock_page_script_is_valid_javascript(tmp_path):
+    import shutil
+    import subprocess as sp
+    if not shutil.which("node"):
+        pytest.skip("node saknas")
+    page = L.Keyring({3: CODE}, L.new_params()).lock_html([("<html>x</html>", [3])])
+    script = page.split("<script>", 1)[1].split("</script>", 1)[0]
+    f = tmp_path / "s.js"
+    f.write_text(script, encoding="utf-8")
+    assert sp.run(["node", "--check", str(f)], capture_output=True).returncode == 0
