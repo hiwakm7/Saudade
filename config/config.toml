@@ -469,7 +469,7 @@ range_lookback_days = 60        # realiserad volatilitet för det statistiska in
 
 [report]
 # Notiserna länkar till {public_url}/reports/<fil> (GitHub Pages för data-state-grenen)
-public_url = "https://hiwakm7.github.io/investeringsagenter-marketmaker"
+public_url = "https://hiwakm7.github.io/Saudade"
 
 [email]
 # Mottagare, avsändare och applösenord läses från .env
