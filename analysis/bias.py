@@ -122,7 +122,7 @@ def strategy_factor(bus, sym: str) -> dict | None:
     if best is None:
         best = rows[0]
     strat = {"s1_intraday": "strategi 1", "s2_swing": "strategi 2", "s3_fundamental": "strategi 3",
-             "s4_regim": "strategi 4"}.get(
+             "s4_regim": "strategi 4", "s5_aggressiv": "strategi 5"}.get(
         best.get("strategi"), best.get("strategi") or "strategi")
     t = f"{strat}{(' ' + best['tidsram']) if best.get('tidsram') else ''}: {best.get('slutligt_forslag')} " \
         f"({(best.get('beslut') or '').lower()} av riskmanagern)"

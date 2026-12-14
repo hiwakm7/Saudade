@@ -256,7 +256,7 @@ const IVL=Object.fromEntries(IVS);
 const MAG7=["AAPL","MSFT","NVDA","GOOGL","AMZN","META","TSLA"];
 const IDX=["NQ=F","ES=F","^OMX"],CMD=["GC=F","SI=F","BZ=F","CL=F"];
 const GROUPS={"Index":IDX,"Mag7":MAG7,"Råvaror":CMD};
-const STRAT={s1_intraday:"Intradag",s2_swing:"Swing",s3_fundamental:"Fundamental",s4_regim:"Regim (agent)"};
+const STRAT={s1_intraday:"Intradag",s2_swing:"Swing",s3_fundamental:"Fundamental",s4_regim:"Regim (agent)",s5_aggressiv:"Aggressiv"};
 const TZ="Europe/Stockholm";
 const TOKEN=new URLSearchParams(location.search).get("token");
 const $=id=>document.getElementById(id);
@@ -525,7 +525,7 @@ async function loadProposals(){const [p,meta]=await Promise.all([get("/api/propo
     <div class="lv3"><div><span>Entry</span><b>${nf(x.entry)}</b></div><div><span>Stopp</span><b>${nf(x.stop)}</b></div><div><span>Mål</span><b>${nf(x.mal)}</b></div></div>
     ${x.trigger?`<div class="small w">Trigger: ${esc(x.trigger)}</div>`:""}
     <div><div class="mut small" style="margin-bottom:4px">Varför</div><ul class="why">${(x.varfor||[]).map(s=>`<li>${esc(s)}</li>`).join("")||"<li>–</li>"}</ul></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-det="${i}">Detaljer</button><button class="btn acc" data-show="${esc(x.ticker)}|${x.strategi=="s1_intraday"?"5m":x.tidsram=="4h"?"4h":"1d"}">Visa i graf</button></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-det="${i}">Detaljer</button><button class="btn acc" data-show="${esc(x.ticker)}|${(x.strategi=="s1_intraday"||x.strategi=="s5_aggressiv")?"5m":x.tidsram=="4h"?"4h":"1d"}">Visa i graf</button></div>
     <div class="det" id="det-${i}"><dl class="kv"><dt>Riskmanager</dt><dd class="t">${inv.length?inv.map(o=>`<div>${esc(o.niva)}: ${esc(o.text)}</div>`).join(""):"Inga invändningar"}</dd>
       <dt>Backtest</dt><dd>${ok(x.bt_traff)?nf(x.bt_traff*100,0)+" % träff":"–"} · n ${nf(x.bt_affarer,0)} · snitt ${ok(x.bt_snitt_r)?nf(x.bt_snitt_r,2)+" R":"–"}</dd>
       <dt>Max position</dt><dd>${ok(x.max_position)?nf(x.max_position*100,1)+" %":"–"}</dd><dt>Risk per affär</dt><dd>${ok(x.risk_per_affar)?nf(x.risk_per_affar*100,1)+" %":"–"}</dd>
@@ -609,12 +609,12 @@ async function loadSignaler(){const [rel,sg,al,ins]=await Promise.all([get("/api
     ["Poäng",r=>`<div style="display:flex;gap:8px;align-items:center"><div class="sbar" style="width:90px"><i style="width:${Math.max(0,Math.min(100,r.poang))}%;background:var(--acc)"></i></div><span class="num">${nf(r.poang,0)}</span></div>`],
     ["Läge",r=>{const s=byT[r.ticker];return s?sigStatus(s):`<span class="mut">–</span>`}],["Varför",r=>`<span class="small">${esc((r.skal||[]).join(" · ")||"–")}</span>`]],
     (rel.rankning||[]).slice(0,12).map((r,i)=>({...r,_i:i+1})),{click:r=>openChart(r.ticker,"1d"),empty:"Ingen rankning ännu"});
-  seg("sg-f",[["alla","Alla"],["s1_intraday","Intradag"],["s2_swing","Swing"],["s3_fundamental","Fundamental"],["s4_regim","Regim"]],ST.sg,v=>{ST.sg=v;save();loadSignaler()});
+  seg("sg-f",[["alla","Alla"],["s1_intraday","Intradag"],["s2_swing","Swing"],["s3_fundamental","Fundamental"],["s4_regim","Regim"],["s5_aggressiv","Aggressiv"]],ST.sg,v=>{ST.sg=v;save();loadSignaler()});
   const rows=sigs.filter(s=>ST.sg=="alla"||s.strategi==ST.sg);
   table("sg-all",[["Ticker",s=>`<b>${esc(s.ticker)}</b>`],["Strategi",s=>STRAT[s.strategi]||esc(s.strategi)],["Tid","tidsram"],
     ["Förslag",s=>{const a=String(s.status||"").includes("BEVAKA")?"BEVAKA":s.slutligt||s.action;return `<span class="tag ${actCls(a)}">${esc(a||"–")}</span>`}],
     ["Status",sigStatus],["Entry",s=>N(s.entry),"n"],["Stopp",s=>N(s.stop),"n"],["Mål",s=>N(s.mal),"n"]],rows,
-    {click:s=>openChart(s.ticker,s.strategi=="s1_intraday"?"5m":s.tidsram=="4h"?"4h":"1d"),empty:"Inga signaler ännu"});
+    {click:s=>openChart(s.ticker,(s.strategi=="s1_intraday"||s.strategi=="s5_aggressiv")?"5m":s.tidsram=="4h"?"4h":"1d"),empty:"Inga signaler ännu"});
   const v=al.volymlarm||[];
   $("sg-vol").innerHTML=v.length?`<div class="tw"><table><thead><tr><th>Ticker</th><th class="n">× 20d</th><th class="n">z</th><th class="n">Kurs</th></tr></thead><tbody>`+
     v.map(a=>`<tr><td><b>${esc(a.ticker)}</b><div class="mut small">${esc(a.typ)} · <span class="num">${esc(String(a.tid||"").slice(0,16))}</span></div></td><td class="n">${ok(a.ganger)?nf(a.ganger,1)+"×":"–"}</td><td class="n">${nf(a.z,1)}</td><td class="n">${pc(a.kursforandring,1)}</td></tr>`).join("")+"</tbody></table></div>"
@@ -706,7 +706,7 @@ async function loadRapporter(){const [a,f,fa]=await Promise.all([get("/api/analy
     :`<div class="empty">Inga rapporter ännu.</div>`;
   const ps=fa.per_strategi||[];
   table("rp-fac",[["Strategi",r=>`<b>${STRAT[r.strategi]||esc(r.strategi)}</b>`],["n",r=>N(r.n,0),"n"],["Träffsäkerhet",r=>ok(r.traffsakerhet)?N(r.traffsakerhet*100,0)+" %":N0(null),"n"],["Snitt R",r=>N(r.snitt_r,2),"n"]],
-    ["s1_intraday","s2_swing","s3_fundamental","s4_regim"].map(k=>ps.find(x=>x.strategi==k)||{strategi:k,n:0}),{});
+    ["s1_intraday","s2_swing","s3_fundamental","s4_regim","s5_aggressiv"].map(k=>ps.find(x=>x.strategi==k)||{strategi:k,n:0}),{});
   table("rp-out",[["Öppnad",r=>`<span class="num">${fmt(r.opened,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span>`,"nw"],["Strategi",r=>STRAT[r.strategy]||esc(r.strategy)],["Ticker",r=>`<b>${esc(r.ticker)}</b>`],
     ["Riktning",r=>`<span class="tag ${r.direction=="LÅNG"?"buy":r.direction=="KORT"?"sell":""}">${esc(r.direction)}</span>`],["Entry",r=>N(r.entry),"n"],["Exit",r=>N(r.exit),"n"],["Status","status"],["R",r=>ok(r.r)?`<span class="num ${r.r>0?"up":r.r<0?"dn":""}">${nf(r.r,2)}</span>`:N0(null),"n"]],
     fa.senaste||[],{empty:"Inga utfall ännu – facit fylls på när förslag stängs"})}

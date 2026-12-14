@@ -323,6 +323,10 @@ class Agent01Riskmanager(BaseAgent):
         if s.get("strategi") == "s1_intraday":
             return freshness.stale_objection(self.store, [s["ticker"], pair], s.get("tidsram") or "5m",
                                              self.r.get("max_age_minutes_intraday", 30))
+        if s.get("strategi") == "s5_aggressiv":            # 5m-entry: samma krav som strategi 1
+            pair = pair or self.cfg.get_path("strategies.s5_aggressiv.smt_pair_stocks", "NQ=F")
+            return freshness.stale_objection(self.store, [s["ticker"], pair], "5m",
+                                             self.r.get("max_age_minutes_intraday", 30))
         if s.get("strategi") == "s2_swing" and s.get("tidsram") == "4h":
             return freshness.stale_objection(self.store, [s["ticker"], pair], "60m",
                                              self.r.get("max_age_hours_4h", 6) * 60)

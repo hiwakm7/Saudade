@@ -262,7 +262,7 @@ lookback_days      = 20
 #  Strategier (agent 05)
 # ---------------------------------------------------------------------
 [strategy]
-active = ["s1_intraday", "s2_swing", "s3_fundamental", "s4_regim"]   # "exempel_sma" finns kvar som jämförelse
+active = ["s1_intraday", "s2_swing", "s3_fundamental", "s4_regim", "s5_aggressiv"]   # "exempel_sma" finns kvar som jämförelse
 name = "exempel_sma"
 [strategy.params]
 fast = 50
@@ -324,6 +324,36 @@ opex_window_days  = 3
 gex_proximity_pct = 0.005
 geopolitics_hours = 48
 geopolitics_threshold = 3
+
+[strategies.s5_aggressiv]
+# Din aggressiva strategi (strategy/s5_aggressiv.py): 4h ger riktning och nivåer (toppar/bottnar, FVG/IFVG),
+# svep av 4h-topp (nedtrend) / 4h-botten (upptrend), nytt svep på 5m med SMT mot paret, MSS = en hel
+# stapelkropp stänger bortom en befintlig FVG → entry vid stängningen, stopp på den gamla toppen/botten,
+# mål = närmaste gamla botten/topp eller 4h-FVG/IFVG som ger minst 1:2 (annars 2R).
+refresh_minutes   = 5
+instruments       = ["NQ=F", "ES=F", "GC=F", "SI=F", "AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "TSLA"]
+smt_pair_stocks   = "NQ=F"      # Mag7 jämförs mot NQ (övriga par: [strategies.smt_pairs])
+variants          = ["intradag", "swing"]
+ltf               = "5m"
+sessions          = { london = ["02:00", "05:00"], ny_am = ["09:30", "12:00"] }   # New York-tid, bara intradag
+intraday_close    = "12:00"     # intradagspositioner stängs senast när lunchen börjar (NY)
+news_events       = ["CPI", "NFP", "FOMC"]   # + ForexFactorys HIGH-händelser för USD
+news_block_before_min = 15      # ingen entry 15 min före – 15 min efter; intradag stängs före nyheten
+news_block_after_min  = 15
+swing_n_htf       = 2           # svängtopp/-botten = högst/lägst bland 2 staplar på varje sida
+swing_n_ltf       = 2
+htf_level_max_age_bars = 60     # 4h-nivåer äldre än 10 dygn används inte
+max_bars_after_htf_sweep = 48   # 5m-svepet måste komma inom 4 timmar efter 4h-svepet
+max_bars_to_mss   = 24          # MSS inom 2 timmar efter 5m-svepet
+ltf_swing_lookback = 36
+fvg_lookback_bars = 30
+body_rule         = "close"
+require_smt       = true
+min_rr            = 2.0         # mål minst 1:2
+stop_buffer_pct   = 0.0005
+cost_pct          = 0.0002
+risk_per_trade    = 0.01
+live_window_bars  = 2
 
 [strategies.s4_regim]
 # Agent 05:s egen strategi (strategy/s4_regim.py). Dagsdata; prognoserna är interna och visas aldrig.
