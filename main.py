@@ -231,9 +231,19 @@ def cloud_run(ctx, state_info, push: bool = True) -> int:
         exp = export_terminal(ctx, site)
     except Exception as e:  # noqa: BLE001
         exp = {"fel": f"{type(e).__name__}: {e}"}
+    tillsyn, datafel = _tillsyn_summary(ctx, SUPERVISION), _datafel_summary(ctx)
+    status_file = PROJECT_ROOT / "site" / "driftstatus.json"
+    try:                                        # okrypterad hälsodata (inga kurser/signaler) för kontroll utan koder
+        from core.health import build_status
+        status_file.parent.mkdir(parents=True, exist_ok=True)
+        status_file.write_text(json.dumps(build_status(ctx, results, tillsyn, datafel, weekly, daily, exp),
+                                          ensure_ascii=False, indent=1, default=str), encoding="utf-8")
+    except Exception as e:  # noqa: BLE001
+        print(f"Driftstatus kunde inte skrivas: {e}")
     try:
         saved = save_state(repo_root(PROJECT_ROOT), ctx.config.path("general.db_path"), site,
-                           ctx.reports_dir, push=push, demo_mode=ctx.demo)
+                           ctx.reports_dir, push=push, demo_mode=ctx.demo,
+                           public_files=[status_file] if status_file.exists() else None)
     except Exception as e:  # noqa: BLE001
         saved = {"fel": f"{type(e).__name__}: {e}"}
     sig = ctx.bus.latest("signal.proposal")
@@ -246,8 +256,8 @@ def cloud_run(ctx, state_info, push: bool = True) -> int:
         "godkanda_senaste_2h": [m.payload.get("ticker") + " " + str(m.payload.get("slutligt_forslag"))
                                 for m in ctx.bus.recent("signal.approved", since=since)],
         "volymlarm_senaste_2h": sum(len(m.payload.get("larm", [])) for m in ctx.bus.recent("volume.alert", since=since)),
-        "datafel": _datafel_summary(ctx),
-        "tillsyn": _tillsyn_summary(ctx, SUPERVISION),
+        "datafel": datafel,
+        "tillsyn": tillsyn,
         "outlooks": outlooks,
         "terminal": exp, "tillstand": saved,
     }

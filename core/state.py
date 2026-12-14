@@ -236,7 +236,8 @@ def _compress(db_path: Path, dest_dir: Path, lk: "L.Lock | None" = None) -> list
 
 
 def save_state(root: Path, db_path: Path, site_index: Path | None = None,
-               reports_dir: Path | None = None, push: bool = True, demo_mode: bool = False) -> dict:
+               reports_dir: Path | None = None, push: bool = True, demo_mode: bool = False,
+               public_files: list[Path] | None = None) -> dict:
     """Skriver databas + terminal + rapporter som en enda commit på data-state och force-pushar.
     Vägrar (DemoDataError) i demoläge eller om databasen innehåller rader med källan DEMO."""
     assert_no_demo(db_path, demo_mode)
@@ -270,6 +271,9 @@ def save_state(root: Path, db_path: Path, site_index: Path | None = None,
             f.unlink()
         if lk is not None:                   # terminalen och rapporterna låses med koderna
             _lock_pages(wt, site_index, lk, root)
+        for f in public_files or []:         # okrypterat med flit: bara hälsodata (core/health.py)
+            if f.exists() and f.suffix == ".json":
+                shutil.copy(f, wt / f.name)
         (wt / ".nojekyll").write_text("")
         (wt / "README.md").write_text(
             "# data-state\nSparat tillstånd för Investeringsagenter. Skrivs över vid varje körning – redigera inte.\n"

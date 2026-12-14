@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 204 gröna) | `python -m pytest -q` |
+| Testa (ska ge 207 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -46,6 +46,7 @@ Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, mi
 - Behörighetsnivåer: `SAUDADE_KOD` = allt (nivå 3, krävs för låset), `SAUDADE_KOD_RAPPORTER` = Översikt + veckovisa rapporter (`analys_vecka_*` och söndagens `sammanfattning_*`), `SAUDADE_KOD_OVERSIKT` = bara Översikt. Varje nivå får en egen version av terminalen med bara sin data (`terminal/export.py` `subset`, filerna `site/index.niva1/2.html`), krypterad för just den nivån. Ge aldrig en lägre nivå mer data för att "fixa" något – ändra i så fall `subset`.
 - Koderna ska vara olika; en kod som är lika med en högre nivås hoppas över.
 - Skriv aldrig koden i en fil, en commit eller en logg.
+- `driftstatus.json` på data-state är MED FLIT okrypterad (core/health.py): körningens tid, agenternas status, tillsynens fynd, datafel och datatäckning – så att driften kan kontrolleras utan koderna (`git show origin/data-state:driftstatus.json`). Lägg aldrig in kurser, nivåer, signalriktningar, förslag, rapporttext eller outlooks där. Adressers frågedelar, nyckel=värde och tal maskas.
 - Kan databasen inte låsas upp (koden saknas eller är fel) stoppar cloud-run med exitkod 1. Börja ALDRIG om med en tom databas i det läget – det skulle skriva över historiken. Vid kodbyte: lägg den gamla koden i `SAUDADE_KOD_GAMMAL` under en körning.
 
 ## Ekonomisk kalender (ForexFactory)
