@@ -177,7 +177,7 @@ Notiserna går till e-post (`EMAIL_TO` i `.env`). För push till mobilen install
      api.stlouisfed.org, api.riksbank.se, statistikdatabasen.scb.se, ec.europa.eu, www.sec.gov, data.sec.gov,
      cdn.finra.org, marknadssok.fi.se, en.wikipedia.org, news.google.com, www.federalreserve.gov, ntfy.sh,
      api.twelvedata.com, api.exchange.coinbase.com, nfs.faireconomy.media`
-   * *Environment variables*: `SAUDADE_KOD` (kodlås för sidan, rapporterna och databasen – minst 10 tecken), `FRED_API_KEY`, `SEC_CONTACT_EMAIL`, `NTFY_TOPIC`, `TWELVEDATA_API_KEY` (gratis på twelvedata.com –
+   * *Environment variables*: `SAUDADE_KOD` (kodlås – full behörighet, minst 10 tecken), valfritt `SAUDADE_KOD_RAPPORTER` (Översikt + veckorapporter) och `SAUDADE_KOD_OVERSIKT` (bara Översikt), `FRED_API_KEY`, `SEC_CONTACT_EMAIL`, `NTFY_TOPIC`, `TWELVEDATA_API_KEY` (gratis på twelvedata.com –
      reservkälla för QQQ/SPY när Yahoo svarar 429)
 2. Starta en session och skriv: *"Följ CLAUDE.md. Kör python -m pytest -q, python main.py kontroll och sedan python main.py cloud-run."*
 3. Schemalägg `python main.py cloud-run` (t.ex. varje timme vardagar 08–22) och en söndagskörning kl. 10:00.

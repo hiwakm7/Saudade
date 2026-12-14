@@ -73,6 +73,38 @@ def build_static(ctx: Context) -> dict:
     return clean(D)
 
 
+# ------------------------------------------------------------ behörighetsnivåer (kodlåset)
+LEVEL_PAGES = {1: ["oversikt"], 2: ["oversikt", "rapporter"], 3: None}
+OVERVIEW_KEYS = ("/api/datastatus", "/api/meta", "/api/proposals", "/api/calendar", "/api/symbols", "news", "expect", "meta")
+
+
+def is_weekly_report(name: str) -> bool:
+    """Veckovisa rapporter: omfattande veckoanalys och sammanfattningen från söndagens körning."""
+    import re
+    if name.startswith("analys_vecka_"):
+        return True
+    m = re.match(r"sammanfattning_(\d{4}-\d{2}-\d{2})", name)
+    return bool(m) and pd.Timestamp(m.group(1)).weekday() == 6
+
+
+def subset(D: dict, level: int) -> dict:
+    """Bara den data nivån får se. Nivå 1: Översikt. Nivå 2: Översikt + veckorapporterna. Nivå 3: allt."""
+    if level >= 3:
+        return {**D, "_access": {"niva": 3}}
+    out = {k: D[k] for k in OVERVIEW_KEYS if k in D}
+    out["/api/overview"] = {"demo": (D.get("/api/overview") or {}).get("demo")}
+    out["bars"] = {k: v for k, v in (D.get("bars") or {}).items() if k.split("|")[0] in CHART_TICKERS}
+    acc = {"niva": level, "sidor": LEVEL_PAGES[level]}
+    if level == 2:
+        files = [f for f in (D.get("/api/reports") or {}).get("filer", []) if is_weekly_report(f)]
+        out["/api/reports"] = {"filer": files}
+        a = D.get("/api/analyses") or {}
+        out["/api/analyses"] = {"vecka": a.get("vecka"), "filer": {}}
+        acc["rapporter"] = "vecka"
+    out["_access"] = acc
+    return out
+
+
 def _compact_bar(r: list) -> list:
     """[t, o, h, l, c, v] utan flyttalsbrus – samma värden som visas i grafen, mindre fil och snabbare tolkning."""
     if not r:
@@ -118,6 +150,18 @@ def export_terminal(ctx: Context, out: Path) -> dict:
                                '<script>window.STATIC_DATA=JSON.parse(document.getElementById("static-data").textContent);</script>', 1)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(html, encoding="utf-8")
+    # lägre behörighetsnivåer (bara om koder för dem finns): egna filer med bara nivåns data
+    from core.lock import level_codes
+    for level in (1, 2):
+        f = out.with_name(f"index.niva{level}.html")
+        if level in level_codes():
+            sub = json.dumps(subset(data, level), ensure_ascii=False, allow_nan=False, separators=(",", ":"),
+                             default=str).replace("</", "<\\/")
+            f.write_text(tpl.replace(MARKER, f'{DATA_TAG}{sub}</script>'
+                                     '<script>window.STATIC_DATA=JSON.parse(document.getElementById("static-data").textContent);</script>', 1),
+                         encoding="utf-8")
+        else:
+            f.unlink(missing_ok=True)
     mb = out.stat().st_size / 1e6
     log.info("Terminal exporterad till %s (%.1f MB, %d kursserier)", out, mb, len(data["bars"]))
     return {"fil": str(out), "storlek_mb": round(mb, 1), "kursserier": len(data["bars"])}

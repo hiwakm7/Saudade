@@ -112,7 +112,12 @@ def _checks(cfg, session):
             raise Warning("SAUDADE_KOD saknas – terminalen, rapporterna och databasen på data-state är olåsta")
         if len(c) < MIN_LEN:
             raise Warning(f"SAUDADE_KOD är kortare än {MIN_LEN} tecken – för lätt att gissa, välj en längre kod")
-        return "terminal, rapporter och databas låses med koden"
+        from core.lock import LEVEL_ENV, LEVEL_NAME, level_codes
+        lv = level_codes()
+        short = [LEVEL_ENV[k] for k, v in lv.items() if len(v) < MIN_LEN]
+        if short:
+            raise Warning(f"{', '.join(short)} är kortare än {MIN_LEN} tecken – välj längre koder")
+        return "nivåer: " + "; ".join(f"{LEVEL_ENV[k]} = {LEVEL_NAME[k]}" for k in sorted(lv, reverse=True))
 
     def smtp():
         e = cfg.get_path("email", {})

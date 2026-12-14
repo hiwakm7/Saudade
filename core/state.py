@@ -162,19 +162,51 @@ def _unlock_db(root: Path, blob: bytes) -> bytes:
                           "stoppas så att historiken inte skrivs över")
     for c in codes:
         try:
-            return L.Lock(c, params).decrypt(blob)
+            return L.Keyring({3: c}, params).decrypt(blob)
         except L.LockError:
             continue
     raise L.LockError("Fel kod: databasen på data-state går inte att låsa upp med SAUDADE_KOD "
                       "(ange den gamla koden i SAUDADE_KOD_GAMMAL vid byte)")
 
 
-def current_lock(root: Path) -> "L.Lock | None":
-    """Låset för den här sparningen (samma salt som tidigare), eller None om ingen kod är satt."""
-    c = L.code()
-    if not c:
+def current_lock(root: Path) -> "L.Keyring | None":
+    """Nycklarna för den här sparningen (samma salt som tidigare), eller None om huvudkoden inte är satt."""
+    codes = L.level_codes()
+    if not codes:
         return None
-    return L.Lock(c, _lock_params(root) or L.new_params())
+    return L.Keyring(codes, _lock_params(root) or L.new_params())
+
+
+def _report_levels(name: str) -> list[int]:
+    from terminal.export import is_weekly_report
+    return [2, 3] if is_weekly_report(name) else [3]
+
+
+def _lock_pages(wt: Path, site_index: Path | None, lk: "L.Keyring", params_root: Path) -> None:
+    """Terminalen (en version per nivå) och rapporterna (veckovisa även för nivå 2) låses.
+    Redan låsta rapporter låses om med dagens nycklar – även med den gamla huvudkoden vid kodbyte."""
+    idx = wt / "index.html"
+    if idx.exists() and not L.is_locked(idx.read_text(encoding="utf-8", errors="replace")):
+        contents = [(idx.read_text(encoding="utf-8"), [3])]
+        for lvl in (2, 1):
+            f = site_index.with_name(f"index.niva{lvl}.html") if site_index else None
+            if lvl in lk.keys and f is not None and f.exists():
+                contents.append((f.read_text(encoding="utf-8"), [lvl]))
+        idx.write_text(lk.lock_html(contents), encoding="utf-8")
+    old = L.code(old=True)
+    readers = [lk] + ([L.Keyring({3: old}, lk.params)] if old else [])
+    for f in sorted((wt / "reports").glob("*.html")):
+        html = f.read_text(encoding="utf-8", errors="replace")
+        if L.is_locked(html):
+            for r in readers:
+                try:
+                    html = r.unlock_html(html)[0]
+                    break
+                except (L.LockError, KeyError, ValueError):
+                    continue
+            else:
+                continue                      # okänd nyckel: lämnas som den är
+        f.write_text(lk.lock_html([(html, _report_levels(f.name))]), encoding="utf-8")
 
 
 def _compress(db_path: Path, dest_dir: Path, lk: "L.Lock | None" = None) -> list[Path]:
@@ -236,12 +268,8 @@ def save_state(root: Path, db_path: Path, site_index: Path | None = None,
         files = sorted((wt / "reports").glob("*.html"), key=lambda f: (_report_date(f.name), f.name))
         for f in files[:-MAX_REPORTS] if len(files) > MAX_REPORTS else []:
             f.unlink()
-        if lk is not None:                   # terminalen och rapporterna låses med koden
-            for f in [wt / "index.html", *sorted((wt / "reports").glob("*.html"))]:
-                if f.exists():
-                    html = f.read_text(encoding="utf-8", errors="replace")
-                    if not L.is_locked(html):
-                        f.write_text(lk.lock_html(html, "Saudade"), encoding="utf-8")
+        if lk is not None:                   # terminalen och rapporterna låses med koderna
+            _lock_pages(wt, site_index, lk, root)
         (wt / ".nojekyll").write_text("")
         (wt / "README.md").write_text(
             "# data-state\nSparat tillstånd för Investeringsagenter. Skrivs över vid varje körning – redigera inte.\n"

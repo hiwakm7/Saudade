@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 182 gröna) | `python -m pytest -q` |
+| Testa (ska ge 186 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -43,6 +43,8 @@ Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, mi
 
 ## Kodlås (SAUDADE_KOD)
 - Är miljövariabeln `SAUDADE_KOD` satt krypterar `save_state` (core/lock.py) terminalen (`index.html`), alla `reports/*.html` och databasen (`state/agents.db.enc.*`) på data-state. Saltet står i `state/lock.json`. Sidan frågar efter koden och dekrypterar i webbläsaren.
+- Behörighetsnivåer: `SAUDADE_KOD` = allt (nivå 3, krävs för låset), `SAUDADE_KOD_RAPPORTER` = Översikt + veckovisa rapporter (`analys_vecka_*` och söndagens `sammanfattning_*`), `SAUDADE_KOD_OVERSIKT` = bara Översikt. Varje nivå får en egen version av terminalen med bara sin data (`terminal/export.py` `subset`, filerna `site/index.niva1/2.html`), krypterad för just den nivån. Ge aldrig en lägre nivå mer data för att "fixa" något – ändra i så fall `subset`.
+- Koderna ska vara olika; en kod som är lika med en högre nivås hoppas över.
 - Skriv aldrig koden i en fil, en commit eller en logg.
 - Kan databasen inte låsas upp (koden saknas eller är fel) stoppar cloud-run med exitkod 1. Börja ALDRIG om med en tom databas i det läget – det skulle skriva över historiken. Vid kodbyte: lägg den gamla koden i `SAUDADE_KOD_GAMMAL` under en körning.
 

@@ -248,7 +248,9 @@ iframe.rep{width:100%;height:75vh;border:1px solid var(--line);border-radius:12p
 <script>
 "use strict";
 /* ============================================================ grund */
-const PAGES=[["oversikt","Översikt"],["signaler","Signaler"],["marknad","Marknad"],["makro","Makro"],["rapporter","Rapporter"]];
+/* behörighet (kodlåsets nivå): vilka sidor och rapporter den här versionen av sidan innehåller */
+const ACC=(window.STATIC_DATA&&window.STATIC_DATA._access)||{niva:3};
+const PAGES=[["oversikt","Översikt"],["signaler","Signaler"],["marknad","Marknad"],["makro","Makro"],["rapporter","Rapporter"]].filter(p=>!ACC.sidor||ACC.sidor.includes(p[0]));
 const IVS=[["5m","5m"],["60m","1H"],["4h","4H"],["1d","Dag"],["1wk","Vecka"]];
 const IVL=Object.fromEntries(IVS);
 const MAG7=["AAPL","MSFT","NVDA","GOOGL","AMZN","META","TSLA"];
@@ -307,10 +309,10 @@ function togUI(el,on){el.classList.toggle("on",!!on);const b=el.querySelector("b
 /* ============================================================ navigering */
 function nav(){const mk=(arr)=>arr.map(([k,l])=>`<button data-p="${k}">${l}</button>`).join("");
   $("nav").innerHTML=mk(PAGES);
-  $("bnav").innerHTML=mk(PAGES.slice(0,4))+`<button data-more="1">Mer</button>`;
+  $("bnav").innerHTML=mk(PAGES.slice(0,4))+(PAGES.length>4?`<button data-more="1">Mer</button>`:"");
   $("sheet").innerHTML=mk(PAGES.slice(4));
   document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{$("sheet").classList.remove("on");show(b.dataset.p)});
-  document.querySelector("[data-more]").onclick=e=>{e.stopPropagation();$("sheet").classList.toggle("on")};
+  const more=document.querySelector("[data-more]");if(more)more.onclick=e=>{e.stopPropagation();$("sheet").classList.toggle("on")};
   document.addEventListener("click",e=>{if(!e.target.closest("#sheet"))$("sheet").classList.remove("on")})}
 const LOADERS={},RENDERED={};   /* RENDERED: sidor som redan är byggda med aktuell data – byggs inte om vid sidbyte */
 const rkey=p=>p=="oversikt"?ST.ticker+"|"+ST.iv:"1";
@@ -686,10 +688,12 @@ async function loadRapporter(){const [a,f,fa]=await Promise.all([get("/api/analy
   const dt=n=>(String(n).match(/\d{4}-\d{2}-\d{2}/)||[""])[0],base=n=>n?String(n).split("/").pop():null;
   const latest=p=>files.filter(x=>x.startsWith(p)).sort((a,b)=>dt(b).localeCompare(dt(a))||(a<b?1:-1))[0];
   const have=n=>n&&files.includes(base(n))?base(n):null;
-  const anaFile=have(fl.analys)||latest("analys_");
+  const WEEK=ACC.rapporter=="vecka";
+  const anaFile=WEEK?latest("analys_vecka_"):(have(fl.analys)||latest("analys_"));
   const sumFile=have(fl.sammanfattning)||latest("sammanfattning_");
   seg("rp-t",[["sammanfattning","Sammanfattning"],["analys","Omfattande analys"]],ST.rp,v=>{ST.rp=v;save();loadRapporter()});
-  const s=a.sammanfattning;
+  const s=WEEK?null:a.sammanfattning;
+  ["rp-fac","rp-out"].forEach(id=>{const c=$(id)&&$(id).closest(".card");if(c)c.hidden=WEEK});
   $("rp-title").textContent=ST.rp=="analys"?(anaFile&&anaFile.includes("vecka")?"Senaste veckoanalys":"Senaste dagsanalys"):"Läget i korthet";
   if(ST.rp=="sammanfattning"){
     $("rp-body").innerHTML=s&&s.avsnitt?`<p class="mut small" style="margin:0 0 12px">${esc(s.period_text||"")}</p>`+blocksHtml(s.avsnitt)+`<p class="disc" style="display:inline-block">${esc(s.disclaimer||"Beslutsunderlag – inte finansiell rådgivning")}</p>`
@@ -707,7 +711,7 @@ async function loadRapporter(){const [a,f,fa]=await Promise.all([get("/api/analy
     ["Riktning",r=>`<span class="tag ${r.direction=="LÅNG"?"buy":r.direction=="KORT"?"sell":""}">${esc(r.direction)}</span>`],["Entry",r=>N(r.entry),"n"],["Exit",r=>N(r.exit),"n"],["Status","status"],["R",r=>ok(r.r)?`<span class="num ${r.r>0?"up":r.r<0?"dn":""}">${nf(r.r,2)}</span>`:N0(null),"n"]],
     fa.senaste||[],{empty:"Inga utfall ännu – facit fylls på när förslag stängs"})}
 
-Object.assign(LOADERS,{oversikt:loadOversikt,signaler:loadSignaler,marknad:loadMarknad,makro:loadMakro,rapporter:loadRapporter});
+Object.assign(LOADERS,Object.fromEntries(Object.entries({oversikt:loadOversikt,signaler:loadSignaler,marknad:loadMarknad,makro:loadMakro,rapporter:loadRapporter}).filter(([k])=>PAGES.some(p=>p[0]==k))));
 nav();chartEvents();header();show(ST.page);
 /* serverläge: hämta nytt underlag varje minut (sidan laddas inte om, bara aktuell vy ritas om) */
 if(!window.STATIC_DATA)setInterval(()=>{Object.keys(cache).forEach(k=>delete cache[k]);Object.keys(RENDERED).forEach(k=>delete RENDERED[k]);header();if(ST.page!="oversikt"){RENDERED[ST.page]=rkey(ST.page);LOADERS[ST.page]()}},60000);

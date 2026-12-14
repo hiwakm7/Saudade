@@ -1,14 +1,17 @@
-"""Kodlås för terminalen, rapporterna och databasen på grenen data-state.
+"""Kodlås med behörighetsnivåer för terminalen, rapporterna och databasen på grenen data-state.
 
-Är miljövariabeln SAUDADE_KOD satt krypteras allt som sparas på data-state:
-  * index.html och reports/*.html → en låst sida som frågar efter koden och dekrypterar i webbläsaren
-    (Web Crypto: PBKDF2-SHA256 → AES-256-GCM, innehållet gzippat före krypteringen).
-  * databasen → state/agents.db.enc.NNN (samma nyckel).
-Saltet och antalet iterationer står öppet i state/lock.json (de är inte hemliga). Utan rätt kod går
-innehållet inte att läsa – inte heller via källkoden eller repot.
+Nivåer (koderna sätts som miljövariabler i molnmiljön, aldrig i en fil):
+  3  SAUDADE_KOD             allt (alla sidor, alla rapporter) – krävs för att låset ska slås på
+  2  SAUDADE_KOD_RAPPORTER   Översikt + de veckovisa rapporterna (sammanfattning och omfattande veckoanalys)
+  1  SAUDADE_KOD_OVERSIKT    bara Översikt
 
-Koden skrivs ALDRIG i en fil. Byter du kod måste den gamla finnas kvar under bytet (SAUDADE_KOD_GAMMAL),
-annars går den sparade databasen inte att öppna.
+Varje nivå får en EGEN version av terminalen med bara sin data. Versionerna krypteras var för sig
+(AES-256-GCM med en slumpad innehållsnyckel), och innehållsnyckeln krypteras med nyckeln för varje nivå
+som får se den (nyckeln härleds ur koden med PBKDF2-SHA256). En lägre kod kan alltså inte läsa mer –
+inte heller via källkoden. Databasen krypteras bara med nivå 3.
+
+Saltet och antalet iterationer står öppet i state/lock.json (de är inte hemliga).
+Byte av huvudkoden: lägg den gamla i SAUDADE_KOD_GAMMAL under en körning.
 """
 from __future__ import annotations
 
@@ -23,7 +26,10 @@ from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
-ENV, ENV_OLD = "SAUDADE_KOD", "SAUDADE_KOD_GAMMAL"
+ENV = "SAUDADE_KOD"
+ENV_OLD = "SAUDADE_KOD_GAMMAL"
+LEVEL_ENV = {3: "SAUDADE_KOD", 2: "SAUDADE_KOD_RAPPORTER", 1: "SAUDADE_KOD_OVERSIKT"}
+LEVEL_NAME = {3: "allt", 2: "Översikt + veckorapporter", 1: "bara Översikt"}
 ITERATIONS = 600_000
 MARK = 'id="saudade-lock"'
 MIN_LEN = 10
@@ -38,6 +44,17 @@ def code(old: bool = False) -> str | None:
     return v or None
 
 
+def level_codes() -> dict[int, str]:
+    """Koderna per nivå. Lägre nivåer gäller bara när huvudkoden finns; en kod som redan används
+    av en högre nivå hoppas över (samma kod kan inte ge två behörigheter)."""
+    out: dict[int, str] = {}
+    for lvl in (3, 2, 1):
+        c = os.environ.get(LEVEL_ENV[lvl], "").strip()
+        if c and c not in out.values():
+            out[lvl] = c
+    return out if 3 in out else {}
+
+
 def b64(b: bytes) -> str:
     return base64.b64encode(b).decode()
 
@@ -50,37 +67,84 @@ def new_params() -> dict:
     return {"v": 1, "salt": b64(secrets.token_bytes(16)), "iter": ITERATIONS}
 
 
-class Lock:
-    def __init__(self, passcode: str, params: dict):
-        self.params = params
-        kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=unb64(params["salt"]),
-                         iterations=int(params["iter"]))
-        self.key = kdf.derive(passcode.encode("utf-8"))
-        self.aes = AESGCM(self.key)
+def _derive(passcode: str, params: dict) -> bytes:
+    kdf = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=unb64(params["salt"]),
+                     iterations=int(params["iter"]))
+    return kdf.derive(passcode.encode("utf-8"))
 
+
+def _enc(key: bytes, data: bytes) -> tuple[bytes, bytes]:
+    iv = secrets.token_bytes(12)
+    return iv, AESGCM(key).encrypt(iv, data, None)
+
+
+class Keyring:
+    """Nycklar per nivå (härledda ur koderna med samma salt)."""
+
+    def __init__(self, codes: dict[int, str], params: dict):
+        if 3 not in codes:
+            raise ValueError("Huvudkoden (nivå 3) krävs")
+        self.params = params
+        self.keys = {lvl: _derive(c, params) for lvl, c in codes.items()}
+
+    @property
+    def key(self) -> bytes:
+        return self.keys[3]
+
+    # ------------------------------------------------------------ databasen (bara nivå 3)
     def encrypt(self, data: bytes) -> bytes:
-        iv = secrets.token_bytes(12)
-        return iv + self.aes.encrypt(iv, data, None)
+        iv, ct = _enc(self.key, data)
+        return iv + ct
 
     def decrypt(self, blob: bytes) -> bytes:
         try:
-            return self.aes.decrypt(blob[:12], blob[12:], None)
+            return AESGCM(self.key).decrypt(blob[:12], blob[12:], None)
         except InvalidTag as e:
             raise LockError("Fel kod: databasen på data-state går inte att låsa upp med SAUDADE_KOD") from e
 
     # ------------------------------------------------------------ sidor
-    def lock_html(self, html: str, title: str = "Saudade") -> str:
-        blob = self.encrypt(gzip.compress(html.encode("utf-8"), compresslevel=9))
-        payload = json.dumps({"salt": self.params["salt"], "iter": int(self.params["iter"]),
-                              "iv": b64(blob[:12]), "ct": b64(blob[12:])})
+    def lock_html(self, contents: list[tuple[str, list[int]]], title: str = "Saudade") -> str:
+        """contents: [(html, [nivåer som får öppna den])]. Nivåer utan kod hoppas över."""
+        parts = []
+        for html, levels in contents:
+            levels = [lv for lv in levels if lv in self.keys]
+            if not levels:
+                continue
+            cek = secrets.token_bytes(32)
+            iv, ct = _enc(cek, gzip.compress(html.encode("utf-8"), compresslevel=9))
+            wrapped = []
+            for lv in levels:
+                kiv, w = _enc(self.keys[lv], cek)
+                wrapped.append({"iv": b64(kiv), "w": b64(w)})
+            parts.append({"iv": b64(iv), "ct": b64(ct), "k": wrapped})
+        payload = json.dumps({"v": 2, "salt": self.params["salt"], "iter": int(self.params["iter"]), "p": parts})
         return PAGE.replace("__TITLE__", title).replace("__PAYLOAD__", payload)
 
-    def unlock_html(self, page: str) -> str:
-        """Samma steg som webbläsaren gör (används av testerna)."""
-        a = page.index(MARK)
-        a = page.index(">", a) + 1
-        d = json.loads(page[a:page.index("</script>", a)])
-        return gzip.decompress(self.decrypt(unb64(d["iv"]) + unb64(d["ct"]))).decode("utf-8")
+    def unlock_html(self, page: str) -> tuple[str, int]:
+        """(html, nivå) – samma steg som webbläsaren (används vid omlåsning och av testerna)."""
+        d = read_payload(page)
+        if d.get("v", 1) == 1:                      # första versionen: en del, bara huvudnyckeln
+            html = gzip.decompress(self.decrypt(unb64(d["iv"]) + unb64(d["ct"]))).decode("utf-8")
+            return html, 3
+        for lvl in sorted(self.keys, reverse=True):
+            for p in d["p"]:
+                for k in p["k"]:
+                    try:
+                        cek = AESGCM(self.keys[lvl]).decrypt(unb64(k["iv"]), unb64(k["w"]), None)
+                        pt = AESGCM(cek).decrypt(unb64(p["iv"]), unb64(p["ct"]), None)
+                        return gzip.decompress(pt).decode("utf-8"), lvl
+                    except InvalidTag:
+                        continue
+        raise LockError("Ingen av koderna öppnar sidan")
+
+
+Lock = Keyring        # bakåtkompatibelt namn
+
+
+def read_payload(page: str) -> dict:
+    a = page.index(MARK)
+    a = page.index(">", a) + 1
+    return json.loads(page[a:page.index("</script>", a)])
 
 
 def is_locked(html: str) -> bool:
@@ -113,25 +177,35 @@ button:disabled{opacity:.6;cursor:wait}
   const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
   const txt=u=>btoa(String.fromCharCode(...u));
   const KEY="saudade:nyckel:"+L.salt, $=id=>document.getElementById(id);
+  const S={get:k=>{try{return localStorage.getItem(k)||sessionStorage.getItem(k)}catch(e){return null}},
+           del:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
+  if(/[?&]logga-ut\\b/.test(location.search)){S.del(KEY);$("e").textContent="Du är utloggad på den här enheten."}
   if(!(window.crypto&&crypto.subtle&&window.DecompressionStream)){$("e").textContent="Webbläsaren saknar stöd för kryptering – använd en nyare webbläsare.";return}
-  async function show(raw){
-    const key=await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
-    const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:bin(L.iv)},key,bin(L.ct));
+  const aes=raw=>crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+  const dec=(key,iv,ct)=>crypto.subtle.decrypt({name:"AES-GCM",iv:bin(iv)},key,bin(ct));
+  async function open(raw){                      /* innehållet nivån får se, eller null */
+    const lk=await aes(raw);
+    for(const p of L.p||[])for(const k of p.k){
+      try{const cek=await dec(lk,k.iv,k.w);return await dec(await aes(new Uint8Array(cek)),p.iv,p.ct)}catch(e){}}
+    return null}
+  async function show(pt){
     const html=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
-    document.open();document.write(html);document.close();
-  }
-  const get=k=>{try{return localStorage.getItem(k)||sessionStorage.getItem(k)}catch(e){return null}};
-  const saved=get(KEY);
-  if(saved){try{await show(bin(saved));return}catch(e){try{localStorage.removeItem(KEY);sessionStorage.removeItem(KEY)}catch(_){}}}
+    document.open();document.write(html);document.close()}
+  const saved=S.get(KEY);
+  if(saved&&!/[?&]logga-ut\\b/.test(location.search)){
+    const pt=await open(bin(saved)).catch(()=>null);
+    if(pt){await show(pt);return}
+    $("e").textContent="Din kod ger inte tillgång till den här sidan. Ange en kod med högre behörighet."}
   $("f").addEventListener("submit",async ev=>{
     ev.preventDefault();$("b").disabled=true;$("e").textContent="";
     try{
       const base=await crypto.subtle.importKey("raw",new TextEncoder().encode($("k").value.trim()),"PBKDF2",false,["deriveBits"]);
       const raw=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:bin(L.salt),iterations:L.iter},base,256));
-      await crypto.subtle.decrypt({name:"AES-GCM",iv:bin(L.iv)},await crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]),bin(L.ct));
+      const pt=await open(raw);
+      if(!pt)throw new Error("fel");
       try{sessionStorage.setItem(KEY,txt(raw));if($("m").checked)localStorage.setItem(KEY,txt(raw))}catch(e){}
-      await show(raw);
-    }catch(e){$("e").textContent="Fel kod.";$("b").disabled=false;$("k").select()}
+      await show(pt);
+    }catch(e){$("e").textContent="Fel kod, eller koden ger inte tillgång till den här sidan.";$("b").disabled=false;$("k").select()}
   });
 })();
 </script></body></html>
