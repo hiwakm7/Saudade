@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 169 gröna) | `python -m pytest -q` |
+| Testa (ska ge 175 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -40,6 +40,11 @@ Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, mi
 - Agent 00 kontrollerar sedan (core/supervision.py) att varje agent kört och lyckats, normal körtid, inga meddelandeflöden (loop), rimlig data (t.ex. högst 12 FOMC-datum per år, inga framtida kurser), att signalerna har stopp/mål på rätt sida utan framtidsdata, och att riskmanagern granskat varje förslag. Samma fel tre körningar i rad eskaleras.
 - Resultatet står under "tillsyn" i SAMMANFATTNINGEN och i rapporten, och skickas som notis (en gång per dygn och fynd). Status FEL ger exitkod 1.
 - Aktualitet: under handelstid får 5m-data vara högst 45 min gammal (FEL över 3 h), nyheter högst 6 h dagtid vardagar (FEL över 36 h), och publicerad KPI/NFP ska finnas i databasen inom 2 dygn. Terminalen räknar själv ut om datan är fördröjd när sidan visas, och rapporterna börjar med "Datans aktualitet".
+
+## Ekonomisk kalender (ForexFactory)
+- Agent 02 hämtar ForexFactorys veckoflöde (`data_sources/forexfactory.py`, `nfs.faireconomy.media`) högst en gång i timmen och sparar bara USD-händelser (tabellen `ff_calendar`). 429/403 → paus 2 h (`ff:spärrad_till`); kringgå aldrig pausen.
+- Terminalens kalender visar bara USA: KPI/NFP/FOMC (utfall från FRED, prognos från ForexFactory), övriga USD-händelser från ForexFactory och Mag7-rapporter. Rapporterna listar ForexFactorys HIGH-händelser under "Schemalagda händelser".
+- Flödet har inga utfall och inga nyheter. Nyheterna kommer som tidigare bara för Mag7, NQ/ES och marknadsflödet.
 
 ## Yahoo 429 och gammal data
 - Vid första 429 från Yahoo spärras alla Yahoo-anrop (`yahoo:spärrad_till` i kv-tabellen, 30 min → dubblering till max 4 h). Kringgå aldrig spärren.

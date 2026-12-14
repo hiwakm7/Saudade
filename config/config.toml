@@ -177,6 +177,12 @@ darkpool      = 720           # FINRA-filen publiceras efter 18:00 New York-tid
 insider       = 60            # insynshandel USA + Sverige
 news          = 60
 geopolitics   = 60
+forexfactory  = 60            # ForexFactorys veckokalender (flödet uppdateras ~1 gång/timme)
+
+[forexfactory]
+# Ekonomisk kalender från ForexFactory (nfs.faireconomy.media måste finnas i miljöns Allowed domains).
+countries = ["USD"]             # bara händelser som berör dollarn / amerikanska terminer
+report_impacts = ["HIGH"]       # vilka som listas i rapporternas "Schemalagda händelser"
 
 [news]
 # Nyheter hämtas BARA för dessa (Mag7 + NQ/ES). Fed-flödet och geopolitik sparas under "MARKNAD".

@@ -537,18 +537,19 @@ async function loadCalendar(){const c=await get("/api/calendar");const now=Date.
   const wk=(()=>{const d=new Date();const day=(d.getDay()+6)%7;const s=new Date(d);s.setHours(0,0,0,0);s.setDate(d.getDate()-day);return [s/1000,s/1000+7*86400]})();
   seg("cal-f",[["alla","Alla"],["kommande","Kommande"],["vecka","Denna vecka"],["tidigare","Tidigare"]],ST.cal,v=>{ST.cal=v;save();loadCalendar()});
   let rows=(c.rader||[]).slice();
-  if(ST.cal=="kommande")rows=rows.filter(r=>r.status=="kommande");
+  if(ST.cal=="kommande")rows=rows.filter(r=>r.status=="kommande"&&r.paverkan!="LOW");
   else if(ST.cal=="tidigare")rows=rows.filter(r=>r.status=="publicerad").reverse();
   else if(ST.cal=="vecka")rows=rows.filter(r=>r.t>=wk[0]&&r.t<wk[1]);
-  else{const up=rows.filter(r=>r.status=="kommande"),pa=rows.filter(r=>r.status=="publicerad").reverse();rows=[...up.slice(0,8),...pa.slice(0,8)]}
+  else{const imp=r=>r.paverkan=="HIGH"||r.paverkan=="MID"||r.paverkan=="HELGDAG";const up=rows.filter(r=>r.status=="kommande"&&imp(r)),pa=rows.filter(r=>r.status=="publicerad"&&imp(r)).reverse();rows=[...up.slice(0,12),...pa.slice(0,6)]}
   const t=ST.ticker;
   table("cal",[["Tid",r=>`<span class="num">${fmt(r.t,{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span>`,"nw"],["Land","land"],
-    ["Händelse",r=>`<span style="white-space:nowrap">${esc(r.handelse)}</span> <span class="tag ${r.paverkan=="HIGH"?"sell":"acc"}">${r.paverkan}</span>`],
+    ["Händelse",r=>`<span style="white-space:nowrap">${esc(r.handelse)}</span> ${impTag(r.paverkan)}`],
     ["Status",r=>`<span class="tag ${r.status=="kommande"?"watch":""}">${r.status}</span>`],["Tidigare",r=>N0(r.tidigare),"n nw"],["Prognos",r=>N0(r.prognos),"n nw"],
     ["Utfall",r=>utfall(r),"n nw"],
     [`Reaktion ${esc(t.replace("=F",""))}`,r=>{const x=(r.reaktion||{})[t];if(!x)return `<span class="num mut">–</span>`;
       return r.status=="publicerad"?pc(x.rorelse,2):`<span class="num mut">snitt ±${nf(x.snitt_abs*100,1)} %</span> <span class="mut small">n ${x.n}</span>`},"n nw"]],rows,{empty:"Inga händelser i perioden"});
   $("cal-not").textContent=(c.not||"")+" Reaktion: publicerad = valt instruments rörelse reaktionsdagen; kommande = snitt av absoluta historiska reaktioner."}
+const impTag=p=>`<span class="tag ${p=="HIGH"?"sell":p=="MID"?"acc":""}">${p=="HELGDAG"?"HELGDAG":p||"–"}</span>`;
 const N0=v=>v==null?`<span class="num mut">–</span>`:`<span class="num">${esc(v)}</span>`;
 function utfall(r){if(r.utfall==null)return N0(null);if(r.prognos==null)return `<span class="num">${esc(r.utfall)}</span>`;
   const a=parseFloat(String(r.utfall).replace(",",".").replace("−","-")),b=parseFloat(String(r.prognos).replace(",",".").replace("−","-"));
@@ -666,9 +667,9 @@ async function loadMakro(){const [k,c]=await Promise.all([get("/api/macrokeys"),
   $("mc-curves").innerHTML=["USA","SE"].map(l=>`<div class="card"><h3>${l=="USA"?"USA":"Sverige"} <span class="r small mut"><span style="color:#22D3EE">━</span> i dag · <span style="color:#64748B">┅</span> för en månad sedan</span></h3><canvas id="cv-${l}" style="width:100%;height:180px;display:block"></canvas>
     <div class="mut small num">${(KC[l]||[]).map(p=>`${esc(p.lopt)} ${ok(p.varde)?nf(p.varde,2)+" %":"–"}`).join(" · ")} · ${esc((KC[l]||[])[0]?.datum||"")}</div></div>`).join("");
   ["USA","SE"].forEach(l=>curve($("cv-"+l),KC[l]||[]));
-  const now=Date.now()/1000,rows=(c.rader||[]).filter(r=>r.status=="kommande"&&r.t<=now+14*86400);
+  const now=Date.now()/1000,rows=(c.rader||[]).filter(r=>r.status=="kommande"&&r.t<=now+14*86400&&r.paverkan!="LOW");
   table("mc-next",[["Datum",r=>`<span class="num">${fmt(r.t,{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span>`,"nw"],["Händelse","handelse"],["Land","land"],
-    ["Påverkan",r=>`<span class="tag ${r.paverkan=="HIGH"?"sell":"acc"}">${r.paverkan}</span>`],
+    ["Påverkan",r=>impTag(r.paverkan)],
     ["Snitt NQ-rörelse",r=>{const x=(r.reaktion||{})["NQ=F"];return x?`<span class="num">±${nf(x.snitt_abs*100,2)} %</span> <span class="mut small">n ${x.n}</span>`:N0(null)},"n nw"]],rows,{empty:"Inga händelser i databasen de kommande 14 dagarna"})}
 
 /* ============================================================ rapporter */

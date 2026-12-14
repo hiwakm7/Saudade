@@ -362,34 +362,73 @@ def _reaction_table(store, tickers: list[str], kinds, now) -> dict:
 
 
 def calendar(store, tickers: list[str], now: pd.Timestamp | None = None, days_back: int = 60,
-             days_ahead: int = 60) -> dict:
+             days_ahead: int = 60, mag7: list[str] | None = None) -> dict:
+    """Kalender som bara berör USD/amerikanska terminer och Mag7: KPI/NFP/FOMC (utfall ur FRED),
+    ForexFactorys USD-händelser (prognos och föregående) och rapportdatum för Mag7."""
+    from data_sources import forexfactory as ff
     now = pd.Timestamp(now or pd.Timestamp.now(tz="UTC"))
+    lo, hi = now - pd.Timedelta(days=days_back), now + pd.Timedelta(days=days_ahead)
+    mag7 = list(mag7 or [])
     ev = store.get_events()
-    ev = ev[ev["kind"].isin(MACRO_KINDS) | ~ev["kind"].str.startswith("RAPPORT ")]
-    ev = ev[(ev["ts"] >= now - pd.Timedelta(days=days_back)) & (ev["ts"] <= now + pd.Timedelta(days=days_ahead))]
+    ev = ev[(ev["ts"] >= lo) & (ev["ts"] <= hi)]
+    reports = ev[ev["kind"].isin([f"RAPPORT {t}" for t in mag7])]
+    ev = ev[ev["kind"].map(lambda k: COUNTRY.get(k) == "USA")]          # bara USA-händelser
+    fx = ff.load(store, lo, hi)
     data = {sid: _series(store, sid) for sid in ("CPIAUCSL", "PAYEMS", "DFEDTARU")}
     from analysis.event_study import reactions
     react = _reaction_table(store, tickers, sorted(set(ev["kind"])), now)
     series = {t: series_of(store, t) for t in react}
-    rows = []
-    for k, ts in zip(ev["kind"], ev["ts"]):
-        published = ts <= now
-        prev, outcome = _released(k, ts, data) if published else (_released(k, now, data)[1], None)
+
+    def reaction(kind: str | None, ts, published: bool) -> dict:
         r = {}
         for t, kd in react.items():
             if published:
                 one = reactions(series[t], [ts], is_rate(t), earnings=False, now=now)
                 r[t] = {"rorelse": _f(one["samma_dag"].iloc[0])} if len(one) else None
             else:
-                df = kd.get(k)
+                df = kd.get(kind) if kind else None
                 x = df["samma_dag"].dropna() if df is not None else pd.Series(dtype=float)
                 r[t] = {"snitt_abs": _f(x.abs().mean()), "n": int(len(x))} if len(x) else None
+        return r
+
+    used: set[str] = set()
+    rows = []
+    for k, ts in zip(ev["kind"], ev["ts"]):
+        published = ts <= now
+        prev, outcome = _released(k, ts, data) if published else (_released(k, now, data)[1], None)
+        fc = None
+        if not fx.empty:                         # samma händelse i ForexFactory → dess prognos på raden
+            m = fx[fx["title"].isin(ff.SAME_AS.get(k, ())) & ((fx["ts"] - ts).abs() <= pd.Timedelta(minutes=90))]
+            if not m.empty:
+                fc, used = m.iloc[0]["forecast"], used | set(m["id"])
+                prev = prev or m.iloc[0]["previous"]
         rows.append({"t": _epoch(ts), "tid": ts.isoformat(), "land": COUNTRY.get(k, "–"), "kod": k,
                      "handelse": EVENT_NAMES.get(k, k), "paverkan": "HIGH" if k in MACRO_KINDS else "MID",
                      "status": "publicerad" if published else "kommande", "tidigare": prev,
-                     "prognos": None, "utfall": outcome, "reaktion": r})
-    return {"rader": rows, "prognos_kalla": None,
-            "not": "Prognoser (konsensus) finns inte i någon datakälla i dag – kolumnen visar –."}
+                     "prognos": fc, "utfall": outcome, "reaktion": reaction(k, ts, published), "kalla": "FRED"})
+    for r in fx.itertuples():
+        if r.id in used:
+            continue
+        published = r.ts <= now
+        rows.append({"t": _epoch(r.ts), "tid": r.ts.isoformat(), "land": "USA", "kod": "FF",
+                     "handelse": ff.name_sv(r.title), "paverkan": r.impact,
+                     "status": "publicerad" if published else "kommande", "tidigare": r.previous,
+                     "prognos": r.forecast, "utfall": None,
+                     "reaktion": reaction(None, r.ts, published) if published and r.impact == "HIGH" else {},
+                     "kalla": "ForexFactory"})
+    for k, ts in zip(reports["kind"], reports["ts"]):
+        t = k.split(" ", 1)[1]
+        rows.append({"t": _epoch(ts), "tid": ts.isoformat(), "land": "USA", "kod": "RAPPORT",
+                     "handelse": f"Rapport {t}", "paverkan": "HIGH",
+                     "status": "publicerad" if ts <= now else "kommande", "tidigare": None, "prognos": None,
+                     "utfall": None, "reaktion": {}, "kalla": "Yahoo"})
+    rows.sort(key=lambda x: x["t"])
+    last = ff.last_fetched(store)
+    note = ("Prognos och föregående värde från ForexFactory (USD), utfall för KPI/NFP/Fed-räntan från FRED. "
+            f"ForexFactory senast hämtad {last.tz_convert('Europe/Stockholm'):%Y-%m-%d %H:%M}." if last is not None else
+            "ForexFactory har inte kunnat hämtas ännu (nfs.faireconomy.media måste vara tillåten i miljöns "
+            "nätverksinställningar) – bara KPI/NFP/FOMC och Mag7-rapporter visas.")
+    return {"rader": rows, "prognos_kalla": "ForexFactory" if last is not None else None, "not": note}
 
 
 # ============================================================ vad kan vi förvänta oss

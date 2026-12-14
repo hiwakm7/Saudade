@@ -39,10 +39,10 @@ class Agent02Datainsamlare(BaseAgent):
 
     # intraday och hourly_bars FÖRE daily_prices: staplarna till strategi 1/2 ska hämtas innan Yahoo hinner spärra
     JOBS = ["universe", "intraday", "hourly_bars", "daily_prices", "macro", "events", "fundamentals",
-            "options", "darkpool", "insider", "news", "geopolitics"]
+            "options", "darkpool", "insider", "news", "geopolitics", "forexfactory"]
     DEFAULT_MIN = {"universe": 60 * 24, "daily_prices": 60, "intraday": 5, "hourly_bars": 60, "macro": 720,
                    "events": 720, "fundamentals": 60, "options": 240, "darkpool": 720, "insider": 60,
-                   "news": 60, "geopolitics": 60}
+                   "news": 60, "geopolitics": 60, "forexfactory": 60}
 
     def step(self, force: bool = False, only: list[str] | None = None) -> dict:
         self.session = make_session(self.cfg.user_agent())
@@ -301,6 +301,19 @@ class Agent02Datainsamlare(BaseAgent):
             self.errors.append({"typ": "kalender", "objekt": "CPI",
                                 "fel": "KPI-datum kräver FRED_API_KEY i .env – CPI-nivåer används inte"})
         return out
+
+    def _job_forexfactory(self) -> dict:
+        """ForexFactorys veckokalender (bara USD): alla siffror och tal med prognos och föregående värde."""
+        from data_sources import forexfactory as ff
+        if self.ctx.demo:
+            return {"hoppad": "demo"}
+        countries = [c.upper() for c in self.cfg.get_path("forexfactory.countries", ["USD"])]
+        s = make_session(self.cfg.user_agent(), retries=1, retry_429=False)   # täta omförsök spärrar flödet
+        try:
+            return ff.fetch(s, self.store, countries)
+        except Exception as e:  # noqa: BLE001
+            self._err("kalender", "ForexFactory", e)
+            return {"fel": str(e)[:200]}
 
     def _fomc_events(self) -> int:
         """FOMC = bara beslutsdagarna i config (federalreserve.gov). Tidigare felaktiga FOMC-rader

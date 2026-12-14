@@ -302,7 +302,7 @@ class Api:
 
     def calendar(self, q) -> dict:
         from terminal.saudade import CHART_TICKERS, calendar
-        return clean(calendar(self.store, CHART_TICKERS))
+        return clean(calendar(self.store, CHART_TICKERS, mag7=self.cfg.get_path("news.focus_tickers", [])))
 
     def expect(self, q) -> dict:
         from terminal.saudade import expectations

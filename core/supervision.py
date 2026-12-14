@@ -181,6 +181,19 @@ def check_freshness(store, cfg, now: pd.Timestamp) -> list[dict]:
         elif m > 45:
             out.append(_f(FEL if m > 180 else VARNING, "02", "aktualitet",
                           f"{t}: senaste 5m-stapel är {freshness.age_text(m)} gammal fast marknaden är öppen"))
+    try:                                                 # ForexFactory-kalendern (hämtas varje timme)
+        from data_sources import forexfactory as ff
+        last = ff.last_fetched(store)
+        if cfg.get_path("general.demo_mode", False):
+            pass
+        elif last is None:
+            out.append(_f(VARNING, "02", "aktualitet", "ForexFactory-kalendern har aldrig hämtats – lägg till "
+                                                        "nfs.faireconomy.media i miljöns Allowed domains"))
+        elif (now - last).total_seconds() > 26 * 3600:
+            out.append(_f(VARNING, "02", "aktualitet", f"ForexFactory-kalendern hämtades senast "
+                                                        f"{freshness.age_text((now - last).total_seconds() / 60)} sedan"))
+    except Exception:  # noqa: BLE001
+        pass
     with store.conn() as c:                              # dagskurser: senaste handelsdagen ska finnas
         rows = c.execute("SELECT ticker, MAX(date) FROM prices WHERE ticker IN (?,?,?,?) GROUP BY ticker",
                          ("NQ=F", "^OMX", "AAPL", "GC=F")).fetchall()

@@ -176,7 +176,7 @@ Notiserna går till e-post (`EMAIL_TO` i `.env`). För push till mobilen install
      `query1.finance.yahoo.com, query2.finance.yahoo.com, fc.yahoo.com, feeds.finance.yahoo.com, fred.stlouisfed.org,
      api.stlouisfed.org, api.riksbank.se, statistikdatabasen.scb.se, ec.europa.eu, www.sec.gov, data.sec.gov,
      cdn.finra.org, marknadssok.fi.se, en.wikipedia.org, news.google.com, www.federalreserve.gov, ntfy.sh,
-     api.twelvedata.com, api.exchange.coinbase.com`
+     api.twelvedata.com, api.exchange.coinbase.com, nfs.faireconomy.media`
    * *Environment variables*: `FRED_API_KEY`, `SEC_CONTACT_EMAIL`, `NTFY_TOPIC`, `TWELVEDATA_API_KEY` (gratis på twelvedata.com –
      reservkälla för QQQ/SPY när Yahoo svarar 429)
 2. Starta en session och skriv: *"Följ CLAUDE.md. Kör python -m pytest -q, python main.py kontroll och sedan python main.py cloud-run."*

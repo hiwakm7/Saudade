@@ -245,6 +245,16 @@ def scheduled_events(store, focus: list[str], now: pd.Timestamp, end: pd.Timesta
                 t = r.kind.split(" ", 1)[1]
                 if t in focus:
                     rows.append({"typ": "RAPPORT", "namn": f"Rapport {t}", "ticker": t, "ts": r.ts})
+    try:                                           # ForexFactorys viktiga USD-siffror (prognos i namnet)
+        from data_sources import forexfactory as ff
+        dup = {t for v in ff.SAME_AS.values() for t in v}
+        fx = ff.load(store, now, end)
+        for r in fx.itertuples():
+            if r.impact == "HIGH" and r.title not in dup:
+                fc = f" (prognos {r.forecast})" if r.forecast else ""
+                rows.append({"typ": "FF", "namn": f"{ff.name_sv(r.title)}{fc}", "ts": r.ts})
+    except Exception:  # noqa: BLE001 – kalendern från ForexFactory är ett tillägg
+        pass
     op = opex_dates(str((now - pd.Timedelta(days=1)).date()), months_ahead=4)
     for dd in op["datum"]:
         ts = pd.Timestamp(dd).tz_localize("America/New_York") + pd.Timedelta(hours=16)
@@ -255,7 +265,7 @@ def scheduled_events(store, focus: list[str], now: pd.Timestamp, end: pd.Timesta
 
 def event_lines(rows: list[dict]) -> list[str]:
     """En rad per typ: 'KPI (USA): 13/1, 10/2'. Rapporter samlas på en rad."""
-    order = ["CPI", "NFP", "FOMC", "OPEX", "RAPPORT"]
+    order = ["CPI", "NFP", "FOMC", "FF", "OPEX", "RAPPORT"]
     by: dict[str, list] = {}
     for r in rows:
         by.setdefault(r["typ"], []).append(r)
@@ -265,6 +275,9 @@ def event_lines(rows: list[dict]) -> list[str]:
             continue
         if k == "RAPPORT":
             out.append("Rapporter: " + ", ".join(f"{r['ticker']} {_local(r['ts']):%-d/%-m}" for r in by[k]))
+        elif k == "FF":
+            out.append("Övriga viktiga USA-siffror (ForexFactory): "
+                       + ", ".join(f"{r['namn']} {_local(r['ts']):%-d/%-m %H:%M}" for r in by[k][:12]))
         else:
             out.append(f"{by[k][0]['namn']}: " + ", ".join(f"{_local(r['ts']):%-d/%-m}" for r in by[k]))
     return out

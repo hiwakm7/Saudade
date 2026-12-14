@@ -98,6 +98,13 @@ def _checks(cfg, session):
     def fedrss():
         return f"{len(news.fetch_feed(session, cfg.get_path('news.macro_feeds')[0]))} pressmeddelanden"
 
+    def forexfactory():
+        from data_sources.forexfactory import URL, parse
+        r = session.get(URL, timeout=20)
+        r.raise_for_status()
+        rows = parse(r.json(), ["USD"])
+        return f"{len(rows)} USD-händelser denna vecka, {sum(x['impact'] == 'HIGH' for x in rows)} med hög påverkan"
+
     def smtp():
         e = cfg.get_path("email", {})
         user, pwd = os.environ.get(e.get("user_env", "EMAIL_USER")), os.environ.get(e.get("password_env", "EMAIL_APP_PASSWORD"))
@@ -124,6 +131,7 @@ def _checks(cfg, session):
     yield "Wikipedia – indexlistor", wiki
     yield "FRED – makroserier (CSV)", fred_csv
     yield "FRED – nyhetskalender (API-nyckel)", fred_api
+    yield "ForexFactory – ekonomisk kalender (USD)", forexfactory
     yield "Riksbanken – SWEA", riksbank
     for sid in cfg.get_path("macro.url_series", {}):
         yield f"{cfg.get_path(f'macro.url_series.{sid}.source')} – {sid}", url_series(sid)
