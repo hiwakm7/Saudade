@@ -256,7 +256,7 @@ const IVL=Object.fromEntries(IVS);
 const MAG7=["AAPL","MSFT","NVDA","GOOGL","AMZN","META","TSLA"];
 const IDX=["NQ=F","ES=F","^OMX"],CMD=["GC=F","SI=F","BZ=F","CL=F"];
 const GROUPS={"Index":IDX,"Mag7":MAG7,"Råvaror":CMD};
-const STRAT={s1_intraday:"Intradag",s2_swing:"Swing",s3_fundamental:"Fundamental",s4_regim:"Regim (agent)",s5_aggressiv:"Aggressiv"};
+const STRAT={s1_intraday:"Intradag",s2_swing:"Swing",s3_fundamental:"Fundamental",s4_regim:"Regim (agent)",s5_aggressiv:"Aggressiv",s6_statistisk:"Statistisk (agent)"};
 const TZ="Europe/Stockholm";
 const TOKEN=new URLSearchParams(location.search).get("token");
 const $=id=>document.getElementById(id);
@@ -609,7 +609,7 @@ async function loadSignaler(){const [rel,sg,al,ins]=await Promise.all([get("/api
     ["Poäng",r=>`<div style="display:flex;gap:8px;align-items:center"><div class="sbar" style="width:90px"><i style="width:${Math.max(0,Math.min(100,r.poang))}%;background:var(--acc)"></i></div><span class="num">${nf(r.poang,0)}</span></div>`],
     ["Läge",r=>{const s=byT[r.ticker];return s?sigStatus(s):`<span class="mut">–</span>`}],["Varför",r=>`<span class="small">${esc((r.skal||[]).join(" · ")||"–")}</span>`]],
     (rel.rankning||[]).slice(0,12).map((r,i)=>({...r,_i:i+1})),{click:r=>openChart(r.ticker,"1d"),empty:"Ingen rankning ännu"});
-  seg("sg-f",[["alla","Alla"],["s1_intraday","Intradag"],["s2_swing","Swing"],["s3_fundamental","Fundamental"],["s4_regim","Regim"],["s5_aggressiv","Aggressiv"]],ST.sg,v=>{ST.sg=v;save();loadSignaler()});
+  seg("sg-f",[["alla","Alla"],["s1_intraday","Intradag"],["s2_swing","Swing"],["s3_fundamental","Fundamental"],["s4_regim","Regim"],["s5_aggressiv","Aggressiv"],["s6_statistisk","Statistisk"]],ST.sg,v=>{ST.sg=v;save();loadSignaler()});
   const rows=sigs.filter(s=>ST.sg=="alla"||s.strategi==ST.sg);
   table("sg-all",[["Ticker",s=>`<b>${esc(s.ticker)}</b>`],["Strategi",s=>STRAT[s.strategi]||esc(s.strategi)],["Tid","tidsram"],
     ["Förslag",s=>{const a=String(s.status||"").includes("BEVAKA")?"BEVAKA":s.slutligt||s.action;return `<span class="tag ${actCls(a)}">${esc(a||"–")}</span>`}],

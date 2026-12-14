@@ -107,7 +107,7 @@ def strategy_factor(bus, sym: str) -> dict | None:
     if not m:
         return None
     rows = [r for r in m.payload.get("signalgranskning", [])          # strategi 1–3 (strategi 4 bygger på samma
-            if r.get("ticker") == sym and r.get("strategi") != "s4_regim"]   # faktorer som nedan – räknas inte två gånger)
+            if r.get("ticker") == sym and r.get("strategi") not in ("s4_regim", "s6_statistisk")]   # faktorer som nedan – räknas inte två gånger)
     if not rows:
         return None
     best, sc = None, 0.0
@@ -122,7 +122,8 @@ def strategy_factor(bus, sym: str) -> dict | None:
     if best is None:
         best = rows[0]
     strat = {"s1_intraday": "strategi 1", "s2_swing": "strategi 2", "s3_fundamental": "strategi 3",
-             "s4_regim": "strategi 4", "s5_aggressiv": "strategi 5"}.get(
+             "s4_regim": "strategi 4", "s5_aggressiv": "strategi 5",
+             "s6_statistisk": "strategi 6"}.get(
         best.get("strategi"), best.get("strategi") or "strategi")
     t = f"{strat}{(' ' + best['tidsram']) if best.get('tidsram') else ''}: {best.get('slutligt_forslag')} " \
         f"({(best.get('beslut') or '').lower()} av riskmanagern)"

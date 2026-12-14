@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 200 gröna) | `python -m pytest -q` |
+| Testa (ska ge 204 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -71,6 +71,10 @@ Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, mi
 - `strategy/s5_aggressiv.py`, `[strategies.s5_aggressiv]`. NQ, ES, GC, SI och Mag7 (SMT mot NQ). 4h ger riktning (stängning bortom senast bekräftade svängtopp/-botten) och nivåer (toppar/bottnar, FVG/IFVG). Nedtrend: 4h-topp sveps → nytt 5m-svep av en topp med SMT → MSS (hel kropp stänger under en befintlig bullish 5m-FVG) → entry vid stängningen, stopp på den gamla toppen, mål närmaste gamla botten/4h-FVG/IFVG med minst 1:2 (annars 2R). Upptrend spegelvänt.
 - Variant intradag: terminer – entry London (02:00–05:00 NY) och NY AM (09:30–12:00 NY), stängs senast 22:30 svensk tid; aktier (Mag7) – entry bara under ordinarie handel (09:30–16:00 NY), stängs vid börsens stängning. Variant swing: ligger kvar tills mål eller stopp; aktier tar entry bara under ordinarie handel. Ingen entry 15 min före–15 min efter högvolatila nyheter (KPI/NFP/FOMC + ForexFactory HIGH); intradag stängs före nyheten.
 - Ändra inte reglerna i s5 utan att användaren uttryckligen ber om det (samma regel som för strategi 1–3).
+
+## Strategi 6 – agent 05:s statistiska strategi
+- `strategy/s6_statistisk.py`, `[strategies.s6_statistisk]`. Dagsdata, regler valda på 2005–2018 och utvärderade på 2019– (SPLIT). Del A rekyl i trend (NQ/ES, bara köp): stängning över SMA200 och RSI(2) < 10 → entry nästa öppning, stopp 2,5 × ATR(10), exit nästa öppning efter stängning över SMA5 eller efter 10 dagar. Del B trendswing (NQ/ES/GC/SI/CL): SMA50 > SMA200 och stängning över 55-dagarshögsta (spegelvänt för sälj) → entry nästa öppning, stopp 2 × ATR(20) som följer 20-dagarslägsta/-högsta.
+- Följs framåt i strategins egen motor från `forward_start` (inte i facit-journalen, eftersom del B saknar fast mål). Justera inte parametrarna efter utfallet på 2019– – det vore överanpassning.
 
 ## Strategi 4 – agent 05:s egen regimstrategi
 - `strategy/s4_regim.py`, `[strategies.s4_regim]`. Dagsdata: trend (SMA200), momentum (63 d), riskaptit (VIX), räntor (USA 10 år), dollarn (DXY), säsong (bara tidigare år) och interna prognoser (vyer räknas först dagen efter publicering och bara till horisonten). Summa av sju delar, in vid ±3, ut vid 0; kort bara för terminer och krypto.

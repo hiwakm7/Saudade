@@ -6,6 +6,8 @@ Kör de aktiva strategierna ([strategy].active):
   s3_fundamental  Strategi 3 – värdering + smart money + nyheter            → skanning (framåttest)
   s5_aggressiv    Strategi 5 – aggressiv: 4h-riktning + svep av 4h-topp/-botten, 5m-svep + SMT, MSS;
                   varianterna intradag (London/NY AM, stängs 12:00 NY) och swing → backtest + live-signal
+  s6_statistisk   Strategi 6 – agentens statistiska: rekyl i trend (NQ/ES, hög träffsäkerhet) och
+                  trendswing (NQ/ES/GC/SI/CL, högre R) på dagsdata → backtest IS/OOS + dagssignal
   s4_regim        Strategi 4 – agentens egen regimstrategi (trend, momentum, riskaptit, räntor,
                   dollarn, säsong och interna prognoser)                    → backtest + dagssignal
   exempel_sma     (valfri jämförelse)
@@ -29,6 +31,7 @@ from strategy.s2_swing import Strategi2Swing
 from strategy.s3_fundamental import Strategi3Fundamental
 from strategy.s4_regim import Strategi4Regim, atr
 from strategy.s5_aggressiv import Strategi5Aggressiv
+from strategy.s6_statistisk import Strategi6Statistisk
 
 
 def _clean(d):
@@ -76,6 +79,8 @@ class Agent05Strategi(BaseAgent):
                     elif name == "s5_aggressiv":
                         res = self._run_trade(Strategi5Aggressiv(
                             {**p, "stocks": self.cfg.get_path("news.focus_tickers", [])}, pairs, tf), p)
+                    elif name == "s6_statistisk":
+                        res = self._run_s6(p)
                     elif name == "s4_regim":
                         res = self._run_s4(p)
                     else:
@@ -219,6 +224,59 @@ class Agent05Strategi(BaseAgent):
                        "sharpe_utan_prognoser": res0.metrics.get("sharpe"), "status": sig["status"]}
         return {"signals": signals, "oversikt": rows}
 
+    # ------------------------------------------------------------ strategi 6 (agentens statistiska)
+    def _run_s6(self, p: dict) -> dict:
+        from analysis.market_data import load_indicators
+        strat = Strategi6Statistisk(p)
+        ind = load_indicators(self.store)
+        vix = ind.get("^VIX")
+        now = pd.Timestamp.now(tz="UTC")
+        ev = self.store.get_events(["CPI", "NFP", "FOMC"])
+        nxt = ev[(ev["ts"] > now) & (ev["ts"] <= now + pd.Timedelta(days=3))]
+        context = [f"Kommande högvolatila nyheter: {', '.join(nxt['kind'])}" if not nxt.empty else ""]
+        if vix is not None and len(vix):
+            context.append(f"VIX {float(vix.iloc[-1]):.1f}")
+        signals, rows = [], {}
+        for t in p.get("instruments", ["NQ=F", "ES=F", "GC=F", "SI=F", "CL=F"]):
+            for r in strat.evaluate(self.store, t):
+                sig, op, st = r["signal"], r["oppen"], r["stats"]
+                part = "Rekyl i trend" if r["del"] == "rekyl" else "Trendswing"
+                base = {"ticker": t, "namn": self.ctx.universe.name(t), "strategi": "s6_statistisk", "typ": "regim",
+                        "tidsram": r["tidsram"], "huvudinstrument": True, "backtest": st["alla"],
+                        "backtest_is": st["is"], "backtest_oos": st["oos"], "framat": st.get("framat"),
+                        "historik_dagar": r["historik_dagar"], "senaste_kurs": r["senaste_kurs"],
+                        "data_till": r["data_till"], "senaste_affarer": r["senaste_affarer"][-5:]}
+                oos = st["oos"]
+                facts = f"{part}: 2019–nu {oos.get('antal_affarer', 0)} affärer, {oos.get('traffsakerhet', 0):.0%} träff, " \
+                        f"{oos.get('snitt_r', 0):+.2f} R per affär"
+                if sig is not None:
+                    d = sig["riktning"]
+                    why = (f"RSI(2) {sig['rsi2']:.0f} under 10 i upptrend (över SMA200 {sig['sma200']:.6g})"
+                           if r["del"] == "rekyl" else
+                           f"Stängning {'över 55-dagarshögsta' if d > 0 else 'under 55-dagarslägsta'} {sig['niva']:.6g} i trend")
+                    exit_txt = ("Exit: nästa öppning efter stängning över 5-dagars medel (nu ≈ "
+                                f"{sig['mal']:.6g}), senast efter 10 dagar" if r["del"] == "rekyl" else
+                                "Exit: stoppet flyttas med 20-dagars " + ("lägsta" if d > 0 else "högsta") + ", inget fast mål")
+                    signals.append({**base, "action": "KÖP" if d > 0 else "SÄLJ", "status": "NY SIGNAL",
+                                    "malexponering": float(d), "lage": "LÅNG" if d > 0 else "KORT",
+                                    "entry": float(sig["entry"]), "stop": float(sig["stop"]),
+                                    "mal": float(sig["mal"]) if sig.get("mal") is not None else None,
+                                    "signaltid": str(sig["signal"].date()), "dagar_i_lage": 0,
+                                    "skal": [why, "Entry vid nästa öppning", exit_txt, facts] + [c for c in context if c]})
+                elif op is not None:
+                    d = op["riktning"]
+                    signals.append({**base, "action": "BEHÅLL", "status": "ÖPPEN POSITION",
+                                    "malexponering": float(d), "lage": "LÅNG" if d > 0 else "KORT",
+                                    "entry": float(op["entry"]), "stop": float(op["stop"]), "mal": op.get("mal"),
+                                    "signaltid": str(op["entry_ts"].date()), "dagar_i_lage": 99,
+                                    "skal": [f"Öppen sedan {op['entry_ts'].date()}, stopp nu {op['stop']:.6g}", facts]})
+                else:
+                    signals.append({**base, "action": "BEHÅLL", "status": "INGEN SETUP", "malexponering": 0.0,
+                                    "lage": "UTANFÖR", "dagar_i_lage": 99, "skal": [facts]})
+                rows[f"{t} {r['del']}"] = {"oos_affarer": oos.get("antal_affarer"), "oos_traff": oos.get("traffsakerhet"),
+                                           "oos_snitt_r": oos.get("snitt_r"), "status": signals[-1]["status"]}
+        return {"signals": signals, "oversikt": rows}
+
     # ------------------------------------------------------------ exempelstrategi (dagliga positioner)
     def _run_position(self, name: str) -> dict:
         params = dict(self.cfg.get_path("strategy.params", {}))
@@ -256,6 +314,8 @@ class Agent05Strategi(BaseAgent):
         p3 = self.cfg.get_path("strategies.s3_fundamental", {})
         for s in signals:
             if s.get("status") != "NY SIGNAL" or s["action"] not in ("KÖP", "SÄLJ") or not s.get("entry"):
+                continue
+            if s.get("strategi") == "s6_statistisk":     # följs framåt i strategins egen motor (inget fast mål)
                 continue
             stop, target = s.get("stop"), s.get("mal")
             if s.get("typ") == "scanner":

@@ -36,6 +36,11 @@ NY AM, stängs senast 22:30 svensk tid; aktier bara under ordinarie handel, stä
 Swing ligger kvar till mål eller stopp (aktier tar entry bara under ordinarie handel). Ingen entry runt högvolatila nyheter.
 Backtestas på 5m-historiken och följs framåt i facit. Se `strategy/s5_aggressiv.py`.
 
+### Strategi 6 – statistisk (agent 05)
+Två delar på dagsdata, reglerna valda på 2005–2018 och utvärderade på 2019–2026:
+rekyl i trend på NQ/ES (bara köp; 73 % träffsäkerhet, +0,13 R per affär) och trendswing på NQ/ES/GC/SI/CL
+(40 % träffsäkerhet men snittvinst 2,8 R, +0,62 R per affär). Se `strategy/s6_statistisk.py`.
+
 ### Strategi 4 – agent 05:s egen regimstrategi
 Agent 05 väger ihop trend, momentum, riskaptit (VIX), räntor, dollarn, säsong och interna
 prognoser till ett läge per instrument och dag (summa av sju delar, in vid ±3). Backtestas på

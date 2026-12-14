@@ -262,7 +262,7 @@ lookback_days      = 20
 #  Strategier (agent 05)
 # ---------------------------------------------------------------------
 [strategy]
-active = ["s1_intraday", "s2_swing", "s3_fundamental", "s4_regim", "s5_aggressiv"]   # "exempel_sma" finns kvar som jämförelse
+active = ["s1_intraday", "s2_swing", "s3_fundamental", "s4_regim", "s5_aggressiv", "s6_statistisk"]   # "exempel_sma" finns kvar som jämförelse
 name = "exempel_sma"
 [strategy.params]
 fast = 50
@@ -357,6 +357,22 @@ stop_buffer_pct   = 0.0005
 cost_pct          = 0.0002
 risk_per_trade    = 0.01
 live_window_bars  = 2
+
+[strategies.s6_statistisk]
+# Agent 05:s statistiska strategi (strategy/s6_statistisk.py) – reglerna valda på 2005–2018, utvärderade på 2019–.
+refresh_minutes   = 60
+instruments       = ["NQ=F", "ES=F", "GC=F", "SI=F", "CL=F"]
+rekyl_instruments = ["NQ=F", "ES=F"]    # del A: rekyl i trend, bara köp (hög träffsäkerhet)
+trend_instruments = ["NQ=F", "ES=F", "GC=F", "SI=F", "CL=F"]   # del B: trendswing (högre R)
+rsi_entry         = 10
+stop_atr_a        = 2.5
+max_days_a        = 10
+breakout_days     = 55
+trail_days        = 20
+stop_atr_b        = 2.0
+cost_pct          = 0.0002
+risk_per_trade    = 0.01
+forward_start     = "2026-12-15"        # framåttest räknas från detta datum
 
 [strategies.s4_regim]
 # Agent 05:s egen strategi (strategy/s4_regim.py). Dagsdata; prognoserna är interna och visas aldrig.
