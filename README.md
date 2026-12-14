@@ -28,6 +28,11 @@ varje vardag kl. 22:00 och en veckorapport varje söndag kl. 10:00.
 | Kontext | – | OPEX, gamma-nivåer, 0DTE, geopolitik, makrokalender | värdefälla eller katalysator i nyheterna |
 | Backtest | ja (gratisdata ≈ 60 dagar 5m, växer över tid) | ja (4H ≈ 2 år, dag/vecka sedan 2005) | nej → följs framåt i facit |
 
+### Strategi 4 – agent 05:s egen regimstrategi
+Agent 05 väger ihop trend, momentum, riskaptit (VIX), räntor, dollarn, säsong och interna
+prognoser till ett läge per instrument och dag (summa av sju delar, in vid ±3). Backtestas på
+dagsdata utan framtidsläcka och visas med och utan prognosfaktorn. Se `strategy/s4_regim.py`.
+
 SMT-par: NQ↔ES, QQQ↔SPY, GC↔SI, Brent↔WTI, BTC↔ETH. Stopp, mål och tidsgräns finns inte i din
 beskrivning. Standardvärdena (stopp bortom veken, mål 2R/3R) ändrar du i `config/config.toml`.
 
@@ -56,14 +61,14 @@ python main.py terminal            # bara terminalen  -> http://localhost:8050
 python main.py daemon --terminal   # agenterna dygnet runt + terminalen
 ```
 Huvudet visar tid för senaste hämtning och en statuspunkt (*Data aktuell* / *Data fördröjd*, samma
-färskhetslogik som riskmanagern). Sidor (på mobil: bottenmeny med Mer för Outlooks och Rapporter):
+färskhetslogik som riskmanagern). Sidor (på mobil: bottenmeny med Mer för Rapporter):
 **Översikt** (egen canvasgraf 5m/1H/4H/Dag/Vecka med likviditetsnivåer ur `strategy/liquidity.py` –
 otestad, svept med SVEP, brutna döljs – E-markörer där toppar/bottnar sammanfaller med makro, rapporter
 och HIGH-nyheter, marknadsstatus; *Förslag att agera på* (bara godkända av agent 01 samt BEVAKA);
 makrokalender och nyheter; *Vad kan vi förvänta oss* för vecka/månad/kvartal) · **Signaler** (mest
 aktuella, alla signaler med status, volymlarm med z-värde, insynshandel) · **Marknad** (sök, instrumentkort,
 SMT-par och korrelation, största rörelser) · **Makro** (nyckeltal USA/SE, räntekurvor 2/5/10 år, kommande
-14 dagar) · **Outlooks** (konsensus, vyer, träffsäkerhet) · **Rapporter** (sammanfattning, omfattande analys,
+14 dagar) · **Rapporter** (sammanfattning, omfattande analys,
 arkiv och facit). Valt instrument, tidsram och flikar sparas i webbläsaren (localStorage).
 Agentstatus, logg och datatäckning finns kvar i API:t (`/api/overview`, `/api/logs`, `/api/coverage`) men
 visas inte i gränssnittet.
@@ -84,10 +89,10 @@ Både dagsrapporten (vardagar efter 22:00) och veckorapporten (söndag) skriver 
 * **Omfattande analys** – `reports/analys_<dag|vecka>_ÅÅÅÅ-MM-DD.html`, med innehållsförteckning och
   diagram inbäddade: Marknaden i stort → Price action och nivåer → Strategierna → Säsongsmönster →
   Reaktioner på makrohändelser och rapporter → Historiska rörelser och analogier → Makroekonomi →
-  Jämförelser och korrelationer → Institutionella outlooks → Så agerar vi → Mest aktuella.
+  Jämförelser och korrelationer → Så agerar vi → Mest aktuella.
 * **Sammanfattning – vad kan vi förvänta oss** – `reports/sammanfattning_ÅÅÅÅ-MM-DD.html`, bara tre
   avsnitt (kommande vecka, månad, kvartal): per fokusinstrument statistiskt intervall ±1σ/±2σ,
-  historiskt säsongsmönster, institutionell konsensus och trend/regim, plus schemalagda händelser
+  historiskt säsongsmönster och trend/regim, plus schemalagda händelser
   och vad som skulle ändra bilden.
 
 Notisen (ntfy/e-post, under 3 500 tecken) innehåller sammanfattningens nyckelpunkter och länkar till
@@ -99,7 +104,9 @@ Analysunderlaget finns i `analysis/`: `seasonality.py` (månad, vecka, veckodag,
 `event_study.py` (reaktion på KPI/NFP/FOMC och Mag7-rapporter), `history_stats.py` (fördelningar,
 percentiler, volregim, nedgång, analogier), `price_action.py`, `expected_range.py` och `charts.py`.
 
-### Institutionella outlooks
+### Institutionella outlooks (internt underlag)
+Outlooks visas inte i terminalen eller i rapporterna. De används bara internt av strategi 4 och av
+riskmanagerns anonyma notering.
 Lägg bankers och förvaltares outlooks (PDF/txt/md) i `outlooks/inkorg/`. Claude läser dem enligt
 `outlooks/INSTRUKTION.md` och importerar vyerna:
 ```

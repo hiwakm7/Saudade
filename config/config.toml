@@ -256,7 +256,7 @@ lookback_days      = 20
 #  Strategier (agent 05)
 # ---------------------------------------------------------------------
 [strategy]
-active = ["s1_intraday", "s2_swing", "s3_fundamental"]   # "exempel_sma" finns kvar som jämförelse
+active = ["s1_intraday", "s2_swing", "s3_fundamental", "s4_regim"]   # "exempel_sma" finns kvar som jämförelse
 name = "exempel_sma"
 [strategy.params]
 fast = 50
@@ -318,6 +318,23 @@ opex_window_days  = 3
 gex_proximity_pct = 0.005
 geopolitics_hours = 48
 geopolitics_threshold = 3
+
+[strategies.s4_regim]
+# Agent 05:s egen strategi (strategy/s4_regim.py). Dagsdata; prognoserna är interna och visas aldrig.
+refresh_minutes   = 60
+instruments       = ["NQ=F", "ES=F", "^OMX", "GC=F", "CL=F", "BTC-USD", "AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "TSLA"]
+entry_score       = 3           # in när summan av sju delar är minst ±3, ut när den går till 0
+allow_short       = true        # bara terminer och krypto
+trend_days        = 200
+momentum_days     = 63
+vix_calm          = 20
+vix_stress        = 25
+rate_change_pp    = 0.25        # USA 10 år, 20 dagar
+dollar_change_pct = 0.02        # DXY, 20 dagar
+season_min_years  = 5
+stop_atr          = 2.0         # stopp = 2 × ATR(14)
+rr                = 2.0         # mål = 2 × risken
+risk_per_trade    = 0.01
 
 [strategies.s3_fundamental]
 refresh_minutes    = 60

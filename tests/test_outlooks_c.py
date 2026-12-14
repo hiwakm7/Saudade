@@ -185,7 +185,8 @@ def test_agent_01_adds_note_not_objection(tmp_path, monkeypatch):
     Agent01Riskmanager._consensus_note(st, review, now=pd.Timestamp("2026-12-12", tz="UTC"))
     assert review["beslut"] == "GODKÄND" and review["slutligt_forslag"] == "KÖP"
     n = review["invandningar"]
-    assert len(n) == 1 and n[0]["niva"] == NOTE and "A, B, C" in n[0]["text"]
+    assert len(n) == 1 and n[0]["niva"] == NOTE and "3 källor" in n[0]["text"]
+    assert not any(x in n[0]["text"] for x in ("A,", "B,", " C "))   # källorna visas aldrig
 
 
 def test_report_blocks_and_api(tmp_path):

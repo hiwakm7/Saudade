@@ -41,7 +41,8 @@ HORIZONS = ("vecka", "manad", "kvartal")
 HORIZON_TITLE = {"vecka": "Kommande vecka", "manad": "Kommande månad", "kvartal": "Kommande kvartal"}
 HORIZON_LVL = {"vecka": ("W-FRI", "föregående veckas"), "manad": ("ME", "föregående månads"),
                "kvartal": ("QE", "föregående kvartals")}
-STRAT = {"s1_intraday": "Strategi 1", "s2_swing": "Strategi 2", "s3_fundamental": "Strategi 3"}
+STRAT = {"s1_intraday": "Strategi 1", "s2_swing": "Strategi 2", "s3_fundamental": "Strategi 3",
+         "s4_regim": "Strategi 4 (agent 05)"}
 SHORT = {"NQ=F": "NQ", "ES=F": "ES", "GC=F": "Guld", "CL=F": "Olja", "BTC-USD": "Bitcoin", "^OMX": "OMXS30",
          "DX-Y.NYB": "DXY", "DGS10": "USA 10 år"}
 COMPARISONS = [("Mag7 mot NQ", ["NQ=F", *MAG7]), ("NQ mot ES", ["NQ=F", "ES=F"]),
@@ -139,7 +140,6 @@ def gather(store, cfg, now: pd.Timestamp | None = None) -> dict:
         d["sasong_tabell"] = _safe(seasonality, store, sym, default={})
         d["historik"] = _safe(history_stats, store, sym, default={})
         d["pa"] = _safe(price_action, store, sym, default={})
-        d["konsensus"] = {h: consensus(store, sym, h, now) for h in HORIZONS}
         ohlc = _safe(_ohlc, store, sym, default=pd.DataFrame())
         d["kvartal_hl"] = _period_hl(ohlc, "QE") if ohlc is not None and len(ohlc) > 70 else None
         out["fokus"].append(sym)
@@ -285,13 +285,13 @@ def build_summary(store, cfg, now: pd.Timestamp | None = None, base: dict | None
             d = g["data"][sym]
             lg = short_label(lage[sym]) if sym in lage and not lage[sym].get("saknas") else "–"
             if d.get("saknas"):
-                rows.append([d["namn"], "saknas", "saknas", "saknas", "saknas", "ingen", "saknas", lg])
+                rows.append([d["namn"], "saknas", "saknas", "saknas", "saknas", "saknas", lg])
                 continue
             r = (d.get("intervall") or {}).get(h)
             r1, r2 = _range_cells(r, d["ranta"])
             rows.append([d["namn"], flevel((r or {}).get("senaste"), d["ranta"]), r1, r2,
                          _season_cell(d["sasong"].get(h), d["ranta"], compact=True),
-                         consensus_text(d["konsensus"].get(h)), _trend_regime(d), lg])
+                         _trend_regime(d), lg])
         so = next((g["data"][s]["sasong"].get(h) for s in g["fokus"] if g["data"][s].get("sasong", {}).get(h)), None)
         span = f"{_local(now):%Y-%m-%d} – {_local(end):%Y-%m-%d}"
         blocks = [
@@ -300,7 +300,7 @@ def build_summary(store, cfg, now: pd.Timestamp | None = None, base: dict | None
                   f"Säsong = hur samma kalenderperiod ({(so or {}).get('fran', '–')}–{(so or {}).get('till', '–')}) "
                   f"utvecklades tidigare år (median · andel år upp · n år); historik, inte en prognos. "
                   f"⚠ = färre än {MIN_N} år, för litet underlag."),
-            _table(["Instrument", "Senaste", "±1σ (≈68 %)", "±2σ (≈95 %)", "Säsong (historik)", "Konsensus",
+            _table(["Instrument", "Senaste", "±1σ (≈68 %)", "±2σ (≈95 %)", "Säsong (historik)",
                     "Trend / regim", "Läge"], rows, "Per fokusinstrument"),
             _list(event_lines(scheduled_events(store, g["fokus"], now, end)), "Schemalagda händelser",
                   "Inga schemalagda händelser i databasen för perioden."),
@@ -421,7 +421,6 @@ def build_comprehensive(ctx, period: str = "dag", now: pd.Timestamp | None = Non
             _sec_history(g, tmp),
             _sec_macro(ana, store, g, now),
             _sec_comparisons(g, store, tmp),
-            _sec_outlooks(store, g, now),
             {**sec["agera"], "id": "agera"},
             {**sec["aktuella"], "id": "aktuella"},
         ]

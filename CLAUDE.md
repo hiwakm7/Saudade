@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 161 gröna) | `python -m pytest -q` |
+| Testa (ska ge 169 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -46,12 +46,18 @@ Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, mi
 - Reservkällor för 5m/60m: Coinbase (BTC-USD, ETH-USD) och Twelve Data (QQQ, SPY, kräver `TWELVEDATA_API_KEY`). Terminer/index har ingen reserv.
 - Agent 01 avvisar strategi 1-signaler om 5m-data (instrument eller SMT-par) är > 30 min gammal under handelstid, och strategi 2 4h om 60m-data är > 6 h.
 
-## Outlooks (institutionella vyer)
+## Outlooks (institutionella vyer) – INTERNT underlag
+- Outlooks visas ALDRIG i terminalen eller i rapporterna (ingen sida, ingen konsensuskolumn, inga institutionsnamn). De används bara internt: av strategi 4 (agent 05) och av agent 01:s anonyma NOTERING. Lägg inte tillbaka dem i UI, export (`terminal/export.py` ENDPOINTS) eller rapporter.
+- Committa aldrig outlook-dokumenten eller `outlooks/vyer/` (repot är publikt).
 - Användaren lägger outlooks (PDF/txt/md) i `outlooks/inkorg/`. Läs `outlooks/INSTRUKTION.md` innan du extraherar något.
 - Vid varje schemalagd körning: kör `python main.py outlook-status` FÖRE `cloud-run`. Finns nya filer: läs dem enligt INSTRUKTION.md, skriv vyerna som JSON i `outlooks/vyer/` (git-ignorerad) och kör `python main.py outlook-import outlooks/vyer/<fil>.json` för varje. Kör sedan `cloud-run` – den läser in vyerna igen efter att databasen hämtats och sparar allt på `data-state`. Inga commits till main behövs.
 - Sammanfattningar med egna ord, högst två meningar; kopiera aldrig längre stycken. Hitta aldrig på vyer, kursmål eller datum.
 - Samma fil importeras bara en gång (SHA-256). Ett valideringsfel importerar ingenting – rätta JSON och försök igen.
 - Utvärdering, track record (vikt = (träffar + 2) / (utvärderade + 4)) och konsensus räknas av systemet varje körning. Agent 01 lägger bara en NOTERING vid stark motsatt konsensus – ändra inte strategireglerna för att följa konsensus.
+
+## Strategi 4 – agent 05:s egen regimstrategi
+- `strategy/s4_regim.py`, `[strategies.s4_regim]`. Dagsdata: trend (SMA200), momentum (63 d), riskaptit (VIX), räntor (USA 10 år), dollarn (DXY), säsong (bara tidigare år) och interna prognoser (vyer räknas först dagen efter publicering och bara till horisonten). Summa av sju delar, in vid ±3, ut vid 0; kort bara för terminer och krypto.
+- Backtestet visas med och utan prognosfaktorn (`backtest_utan_prognoser`). Strategi 4 är agentens egen – den ändrar inte och påverkas inte av reglerna i strategi 1–3, och räknas inte in i faktorn "Dina strategier" i köp-/säljläget.
 
 ## Miljövariabler (sätts i molnmiljön, inte i repot)
 `FRED_API_KEY` (KPI/NFP/FOMC-tider), `SEC_CONTACT_EMAIL` (krävs av SEC), `NTFY_TOPIC` (push-notiser).

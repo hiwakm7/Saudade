@@ -4,6 +4,8 @@ Kör de aktiva strategierna ([strategy].active):
   s1_intraday     Strategi 1 – intradag svep/SMT/IFVG (5m)                 → backtest + live-signal
   s2_swing        Strategi 2 – samma regler på 4H/D/W + OPEX/gamma/geopolitik → backtest + live-signal
   s3_fundamental  Strategi 3 – värdering + smart money + nyheter            → skanning (framåttest)
+  s4_regim        Strategi 4 – agentens egen regimstrategi (trend, momentum, riskaptit, räntor,
+                  dollarn, säsong och interna prognoser)                    → backtest + dagssignal
   exempel_sma     (valfri jämförelse)
 
 Varje ny KÖP/SÄLJ läggs i facit-journalen och följs upp automatiskt (träff på mål/stopp/tid),
@@ -23,6 +25,7 @@ from strategy.backtester import run_backtest
 from strategy.s1_intraday import Strategi1Intraday
 from strategy.s2_swing import Strategi2Swing
 from strategy.s3_fundamental import Strategi3Fundamental
+from strategy.s4_regim import Strategi4Regim, atr
 
 
 def _clean(d):
@@ -67,6 +70,8 @@ class Agent05Strategi(BaseAgent):
                         # Nyhetsbevakning finns bara för Mag7 ([news] focus_tickers)
                         res = self._run_s3(Strategi3Fundamental(
                             {**p, "news_tickers": self.cfg.get_path("news.focus_tickers", [])}))
+                    elif name == "s4_regim":
+                        res = self._run_s4(p)
                     else:
                         res = self._run_position(name)
                     res = _clean(res)
@@ -80,7 +85,7 @@ class Agent05Strategi(BaseAgent):
             s3_cands += res.get("kandidater", [])
 
         journal = self._journal(signals)
-        payload = {"strategi": ", ".join(active), "beskrivning": "Strategi 1–3 enligt din beskrivning",
+        payload = {"strategi": ", ".join(active), "beskrivning": "Strategi 1–3 enligt din beskrivning, strategi 4 agentens egen",
                    "parametrar": {n: self.cfg.get_path(f"strategies.{n}", {}) for n in active if n.startswith("s")},
                    "signals": signals, "oversikt": overview, "s3_kandidater": s3_cands,
                    "facit": journal, "sammanfattning": self._summary(signals)}
@@ -150,6 +155,63 @@ class Agent05Strategi(BaseAgent):
         return {"signals": signals, "kandidater": res["kandidater"],
                 "oversikt": {"screenade": res["screenade"], "undervarderade": len(res["kandidater"]),
                              "signaler": sum(s["status"] == "NY SIGNAL" for s in signals)}}
+
+    # ------------------------------------------------------------ strategi 4 (agentens egen)
+    def _run_s4(self, p: dict) -> dict:
+        try:
+            from analysis.outlooks import views_df
+            views = views_df(self.store)
+        except Exception:  # noqa: BLE001 – utan prognoser körs strategin på övriga data
+            views = None
+        bt = self.cfg.get_path("backtest", {})
+        macro, ind = load_macro(self.store), load_indicators(self.store)
+        rf = macro.get(bt.get("risk_free_series", "DGS3MO"))
+        params = {k: v for k, v in p.items() if k not in ("instruments", "refresh_minutes")}
+        strat = Strategi4Regim(views=views, **params)
+        base = Strategi4Regim(views=None, use_outlooks=False, **params)
+        args = (bt.get("commission_pct", 0.0005), bt.get("slippage_pct", 0.0005), bt.get("train_fraction", 0.7), rf)
+        signals, rows = [], {}
+        for t in p.get("instruments", []):
+            px = self.store.get_prices(t)
+            if len(px) < 260:
+                continue
+            mctx = market_context(self.store, t, "", macro, ind)
+            fac = strat.factors(px, mctx)
+            target = strat.generate_positions(px, mctx)
+            res = run_backtest(px, target, *args)
+            res0 = run_backtest(px, base.generate_positions(px, mctx), *args)
+            now, prev = float(target.iloc[-1]), float(target.iloc[-2])
+            changed = target.ne(target.shift()).to_numpy().nonzero()[0]
+            days_in = int(len(target) - 1 - changed[-1]) if len(changed) else len(target)
+            last = float(px["close"].iloc[-1])
+            day = px.index[-1]
+            sig = {"ticker": t, "namn": self.ctx.universe.name(t), "strategi": "s4_regim", "typ": "regim",
+                   "tidsram": "1d", "huvudinstrument": t in self.ctx.universe.instruments,
+                   "malexponering": now, "lage": "LÅNG" if now > 0 else "KORT" if now < 0 else "UTANFÖR",
+                   "skal": strat.explain(px, mctx), "poang": int(fac.iloc[-1].sum()),
+                   "backtest": res.metrics, "backtest_is": res.metrics_is, "backtest_oos": res.metrics_oos,
+                   "backtest_utan_prognoser": res0.metrics,
+                   "prognos_dagar": int((fac["Prognoser"] != 0).sum()),
+                   "historik_dagar": int((px.index[-1] - px.index[0]).days),
+                   "senaste_kurs": last, "entry": last, "data_till": str(day),
+                   "dagar_i_lage": 0 if now != prev else days_in,
+                   "_target_tail": [float(x) for x in target.tail(5)],
+                   "_pos_tail": [float(x) for x in res.positions.tail(5)]}
+            if now != prev and now != 0:
+                a = atr(px)
+                d = 1 if now > 0 else -1
+                dist = (a or last * 0.02) * float(p.get("stop_atr", 2.0))
+                sig.update(action="KÖP" if d > 0 else "SÄLJ", status="NY SIGNAL", signaltid=str(day),
+                           stop=last - d * dist, mal=last + d * dist * float(p.get("rr", 2.0)))
+            elif now != prev:
+                sig.update(action="BEHÅLL", status="STÄNG", signaltid=str(day))
+                sig["skal"] = ["Läget har vänt till neutralt – stäng positionen"] + sig["skal"]
+            else:
+                sig.update(action="BEHÅLL", status="AKTIV" if now != 0 else "INGEN SETUP")
+            signals.append(sig)
+            rows[t] = {"lage": sig["lage"], "poang": sig["poang"], "sharpe": res.metrics.get("sharpe"),
+                       "sharpe_utan_prognoser": res0.metrics.get("sharpe"), "status": sig["status"]}
+        return {"signals": signals, "oversikt": rows}
 
     # ------------------------------------------------------------ exempelstrategi (dagliga positioner)
     def _run_position(self, name: str) -> dict:

@@ -183,7 +183,7 @@ class Agent01Riskmanager(BaseAgent):
         r = self.r
 
         typ = s.get("typ", "position")
-        short_ok = typ in ("trade", "scanner")          # SÄLJ = blankning/kort position i strategi 1–3
+        short_ok = typ in ("trade", "scanner", "regim")  # SÄLJ = blankning/kort position i strategi 1–4
         if bt.get("ej_backtestbar"):
             objections.append(_o(NOTE, "Strategin kan inte backtestas med gratisdata (flöden saknar historik) – "
                                        "följs i facit; positionen halveras tills facit finns"))
@@ -281,7 +281,7 @@ class Agent01Riskmanager(BaseAgent):
         elif action == "SÄLJ" and sum(o["niva"] == SEVERE for o in objections) >= (1 if short_ok else 2):
             final, decision = "BEHÅLL", "NEDGRADERAD"
         size = min(abs(s.get("malexponering", 0)), 1) * r.get("max_position_pct", 0.10)
-        if typ == "trade" and s.get("entry") and s.get("stop"):
+        if typ in ("trade", "regim") and s.get("entry") and s.get("stop"):
             stop_dist = abs(s["entry"] - s["stop"]) / s["entry"]
             risk_pct = self.cfg.get_path(f"strategies.{s.get('strategi')}.risk_per_trade", 0.005)
             if stop_dist > 0:
@@ -312,8 +312,8 @@ class Agent01Riskmanager(BaseAgent):
         if names:
             mot = "NED" if review["slutligt_forslag"] == "KÖP" else "UPP"
             review.setdefault("invandningar", []).append(_o(NOTE, (
-                f"Går emot stark institutionell konsensus ({mot}): {', '.join(names)} – vikt över 0,55 "
-                f"efter träffsäkerhet. Beslutsunderlag, inte en invändning.")))
+                f"Går emot den interna prognosbilden ({mot}, {len(names)} källor med hög träffsäkerhet). "
+                f"Källorna är internt underlag och visas inte. Beslutsunderlag, inte en invändning.")))
 
     def _stale_data(self, s: dict) -> str | None:
         """HÅRD invändning om intradags-/timdata (instrument + SMT-par) är för gammal under handelstid."""

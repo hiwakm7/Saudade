@@ -18,9 +18,10 @@ from .server import STATIC, Api, clean
 
 log = logging.getLogger("terminal.export")
 MARKER = "<script>/*STATIC_DATA*/</script>"
+# Institutionella outlooks är internt underlag (agent 01 och strategi 4) och exporteras aldrig.
 DATA_TAG = '<script type="application/json" id="static-data">'
 ENDPOINTS = ("overview", "signals", "market", "journal", "reports", "symbols", "relevance", "analyses", "datastatus",
-             "outlooks", "meta", "proposals", "calendar", "instruments", "facit", "alerts", "macrokeys")
+             "meta", "proposals", "calendar", "instruments", "facit", "alerts", "macrokeys")
 
 
 def build_static(ctx: Context) -> dict:

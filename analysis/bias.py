@@ -3,7 +3,7 @@
 Läget väger ihop allt systemet samlat in och räknat fram, och varje del redovisas med sitt bidrag:
   trend (pris mot 50/200-dagars medel), momentum (20 dagar mot normal rörelse, RSI), dina strategiers
   signaler efter riskgranskning, likviditet (nyliga svep av otestade nivåer), riskaptit (VIX, för aktier),
-  säsong för perioden, institutionell konsensus och historiska analoger (hur det gick när läget var som nu).
+  säsong för perioden och historiska analoger (hur det gick när läget var som nu).
 
 Möjliga utfall (upp / sidled / ned) tas ur historiken: perioder med samma trendläge, med n och period.
 Nivåerna är de otestade likviditetsnivåer som strategierna bevakar (samma som i terminalen), med vad
@@ -106,7 +106,8 @@ def strategy_factor(bus, sym: str) -> dict | None:
     m = bus.latest(RISK_REVIEW)
     if not m:
         return None
-    rows = [r for r in m.payload.get("signalgranskning", []) if r.get("ticker") == sym]
+    rows = [r for r in m.payload.get("signalgranskning", [])          # strategi 1–3 (strategi 4 bygger på samma
+            if r.get("ticker") == sym and r.get("strategi") != "s4_regim"]   # faktorer som nedan – räknas inte två gånger)
     if not rows:
         return None
     best, sc = None, 0.0
@@ -120,7 +121,8 @@ def strategy_factor(bus, sym: str) -> dict | None:
             sc, best = v, r
     if best is None:
         best = rows[0]
-    strat = {"s1_intraday": "strategi 1", "s2_swing": "strategi 2", "s3_fundamental": "strategi 3"}.get(
+    strat = {"s1_intraday": "strategi 1", "s2_swing": "strategi 2", "s3_fundamental": "strategi 3",
+             "s4_regim": "strategi 4"}.get(
         best.get("strategi"), best.get("strategi") or "strategi")
     t = f"{strat}{(' ' + best['tidsram']) if best.get('tidsram') else ''}: {best.get('slutligt_forslag')} " \
         f"({(best.get('beslut') or '').lower()} av riskmanagern)"
@@ -235,17 +237,6 @@ def season_factor(store, sym: str, h: str) -> dict | None:
                                  f"(n {so['n']}, {so.get('period', '')})")
 
 
-def consensus_factor(store, sym: str, h: str) -> dict | None:
-    from analysis.reports import consensus
-    c = consensus(store, sym, h)
-    if not c or not c.get("n_institutioner"):
-        return None
-    d = (c.get("riktning") or "").lower()
-    sc = 1 if d.startswith("upp") else -1 if d.startswith("ned") else 0
-    return _factor("Konsensus", sc, f"Institutionella outlooks: {c.get('riktning_text') or d} "
-                                    f"({c['n_institutioner']} institut, viktat efter träffsäkerhet)")
-
-
 def analogs(s: pd.Series, h: str, rate: bool) -> dict | None:
     """Hur det gick under motsvarande period när trendläget var som nu (pris mot SMA200, SMA50 mot SMA200).
     Bara historiska utfall som var kända vid varje tidpunkt används – ingen framtidsdata."""
@@ -289,7 +280,7 @@ def assess(store, cfg, bus, sym: str, h: str = "vecka", name: str | None = None,
     an = analogs(s, h, rate)
     factors = [f for f in (trend_factor(s), momentum_factor(s, rate), strategy_factor(bus, sym), liq,
                            risk_factor(store, sym), breadth_factor(bus, sym), insider_factor(store, sym),
-                           dollar_factor(store, sym), season_factor(store, sym, h), consensus_factor(store, sym, h)) if f]
+                           dollar_factor(store, sym), season_factor(store, sym, h)) if f]
     if an and an["villkorad"]:
         tilt = an["p_upp"] - an["p_ned"]
         sc = 1 if tilt >= 0.15 else -1 if tilt <= -0.15 else 0
@@ -437,8 +428,8 @@ def section(results: list[dict], h: str = "vecka") -> dict:
         rows.append([r["namn"], short_label(r), _score(r["poang"]), r["sakerhet"], odds, lv or "–"])
     blocks = [
         _text(f"Sammanvägning av allt systemet samlat in för {HORIZON_TXT[h]}: trend, momentum, dina strategier efter "
-              "riskgranskning, likviditetssvep, riskaptit (VIX), marknadsbredd, insynshandel, dollarn, säsong, "
-              "institutionell konsensus och hur det historiskt gick när läget var som nu. Varje del ger poäng åt köp (+) "
+              "riskgranskning, likviditetssvep, riskaptit (VIX), marknadsbredd, insynshandel, dollarn, säsong "
+              "och hur det historiskt gick när läget var som nu. Varje del ger poäng åt köp (+) "
               f"eller sälj (−). Summa ≥ +{sv(THRESHOLD, 0)} = köpläge, ≤ −{sv(THRESHOLD, 0)} = säljläge, "
               f"±{sv(STRONG, 0)} = starkt. Upp/sidled/ned = andel av historiska perioder med samma trendläge där "
               "kursen rörde sig mer än en halv normal rörelse. Nivåerna är de otestade likviditetsnivåer som strategierna "

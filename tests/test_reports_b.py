@@ -20,7 +20,7 @@ from core.storage import Storage
 
 OMFATTANDE = ["Köp- eller säljläge – kommande vecka", "Marknaden i stort", "Price action och nivåer", "Strategierna", "Säsongsmönster",
               "Reaktioner på makrohändelser och rapporter", "Historiska rörelser och analogier", "Makroekonomi",
-              "Jämförelser och korrelationer", "Institutionella outlooks", "Så agerar vi", "Mest aktuella"]
+              "Jämförelser och korrelationer", "Så agerar vi", "Mest aktuella"]
 NAN = re.compile(r"\b(nan|NaN|inf|None)\b")
 
 
