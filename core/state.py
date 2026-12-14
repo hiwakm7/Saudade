@@ -77,8 +77,42 @@ def repo_root(start: Path) -> Path:
     return Path(_git("rev-parse", "--show-toplevel", cwd=start).stdout.strip())
 
 
-def restore_state(root: Path, db_path: Path) -> dict:
-    """Hämtar databasen från origin/data-state. Saknas den börjar systemet från början."""
+MAX_REPORTS = 400          # så många rapportfiler (html) sparas på data-state
+
+
+def _saved_reports(root: Path) -> list[str]:
+    names = _git("ls-tree", "-r", "--name-only", f"origin/{BRANCH}", cwd=root, check=False).stdout.split()
+    return [n for n in names if n.startswith("reports/") and n.endswith(".html")]
+
+
+def restore_reports(root: Path, reports_dir: Path) -> int:
+    """Hämtar tidigare rapporter från data-state så att de finns kvar (och syns i terminalen) efter körningen.
+    En fil som redan finns lokalt skrivs inte över."""
+    reports_dir.mkdir(parents=True, exist_ok=True)
+    n = 0
+    for name in _saved_reports(root):
+        dest = reports_dir / Path(name).name
+        if dest.exists():
+            continue
+        r = _git("show", f"origin/{BRANCH}:{name}", cwd=root, binary=True, check=False)
+        if r.returncode == 0:
+            dest.write_bytes(r.stdout)
+            n += 1
+    return n
+
+
+def _report_date(name: str) -> str:
+    """Datum ur filnamnet (rapport_2026-12-14.html, veckorapport_2026-V50.html) för sortering."""
+    import re
+    m = re.search(r"(\d{4}-\d{2}-\d{2})", name)
+    if m:
+        return m.group(1)
+    w = re.search(r"(\d{4})-V(\d{2})", name)
+    return f"{w.group(1)}-{(int(w.group(2)) - 1) * 7 // 30 + 1:02d}-28" if w else "9999"
+
+
+def restore_state(root: Path, db_path: Path, reports_dir: Path | None = None) -> dict:
+    """Hämtar databasen (och tidigare rapporter) från origin/data-state. Saknas den börjar systemet från början."""
     r = _git("fetch", "--depth=1", "origin", f"+refs/heads/{BRANCH}:refs/remotes/origin/{BRANCH}",
              cwd=root, check=False)
     if r.returncode != 0:
@@ -99,7 +133,10 @@ def restore_state(root: Path, db_path: Path) -> dict:
     gz.unlink()
     size = db_path.stat().st_size / 1e6
     log.info("Databas återställd från %s (%.1f MB, %d delar)", BRANCH, size, len(parts))
-    return {"status": "återställd", "storlek_mb": round(size, 1), "delar": len(parts)}
+    out = {"status": "återställd", "storlek_mb": round(size, 1), "delar": len(parts)}
+    if reports_dir is not None:
+        out["rapporter"] = restore_reports(root, reports_dir)
+    return out
 
 
 def _compress(db_path: Path, dest_dir: Path) -> list[Path]:
@@ -141,10 +178,19 @@ def save_state(root: Path, db_path: Path, site_index: Path | None = None,
         parts = _compress(db_path, wt / "state")
         if site_index and site_index.exists():
             shutil.copy(site_index, wt / "index.html")
+        # Rapporter: först allt som redan finns på data-state (så att inget försvinner även om körningen
+        # startade utan dem), sedan körningens egna filer ovanpå. Högst MAX_REPORTS, äldst tas bort först.
+        (wt / "reports").mkdir()
+        for name in _saved_reports(root):
+            r = _git("show", f"origin/{BRANCH}:{name}", cwd=root, binary=True, check=False)
+            if r.returncode == 0:
+                (wt / "reports" / Path(name).name).write_bytes(r.stdout)
         if reports_dir and reports_dir.exists():
-            (wt / "reports").mkdir()
-            for f in sorted(reports_dir.glob("*.html"))[-60:]:       # senaste rapporterna
+            for f in reports_dir.glob("*.html"):
                 shutil.copy(f, wt / "reports" / f.name)
+        files = sorted((wt / "reports").glob("*.html"), key=lambda f: (_report_date(f.name), f.name))
+        for f in files[:-MAX_REPORTS] if len(files) > MAX_REPORTS else []:
+            f.unlink()
         (wt / ".nojekyll").write_text("")
         (wt / "README.md").write_text(
             "# data-state\nSparat tillstånd för Investeringsagenter. Skrivs över vid varje körning – redigera inte.\n"

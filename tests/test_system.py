@@ -122,8 +122,12 @@ def test_history_backfill_and_forward(ctx):
     assert ctx.store.get_daily_metric("QQQ", "gex_total_gex_mdr").size >= 1   # gamma sparas som historik
 
 
-def test_risk_uses_forward_results(ctx):
+def test_risk_uses_forward_results(ctx, monkeypatch):
+    import pandas as pd
     from agents.agent_01_riskmanager import Agent01Riskmanager
+    from core import freshness
+    # testet gäller framåttestet, inte datans ålder: lås klockan till en lördag (marknaden stängd)
+    monkeypatch.setattr(freshness, "now_utc", lambda: pd.Timestamp("2026-12-12 12:00", tz="UTC"))
     a = Agent01Riskmanager(ctx)
     a.r = ctx.config["risk"]
     a._facit = {"s1_intraday": {"stangda": 12, "traffsakerhet": 0.25, "snitt_r": -0.4, "total_r": -4.8}}

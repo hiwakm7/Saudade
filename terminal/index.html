@@ -707,9 +707,12 @@ function blocksHtml(secs){return (secs||[]).map(s=>`<div class="card" style="mar
   return ""}).join("")+"</div>").join("")}
 async function loadRapporter(){const [a,f,fa]=await Promise.all([get("/api/analyses"),get("/api/reports"),get("/api/facit")]);
   const files=f.filer||[],fl=a.filer||{};
-  const latest=p=>files.find(x=>x.startsWith(p));
-  const anaFile=fl.analys||latest("analys_vecka_")||latest("analys_dag_");
-  const sumFile=fl.sammanfattning||latest("sammanfattning_");
+  /* bara filer som faktiskt finns; nyast efter datumet i filnamnet */
+  const dt=n=>(String(n).match(/\d{4}-\d{2}-\d{2}/)||[""])[0],base=n=>n?String(n).split("/").pop():null;
+  const latest=p=>files.filter(x=>x.startsWith(p)).sort((a,b)=>dt(b).localeCompare(dt(a))||(a<b?1:-1))[0];
+  const have=n=>n&&files.includes(base(n))?base(n):null;
+  const anaFile=have(fl.analys)||latest("analys_");
+  const sumFile=have(fl.sammanfattning)||latest("sammanfattning_");
   seg("rp-t",[["sammanfattning","Sammanfattning"],["analys","Omfattande analys"]],ST.rp,v=>{ST.rp=v;save();loadRapporter()});
   const s=a.sammanfattning;
   $("rp-title").textContent=ST.rp=="analys"?(anaFile&&anaFile.includes("vecka")?"Senaste veckoanalys":"Senaste dagsanalys"):"Läget i korthet";

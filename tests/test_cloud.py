@@ -127,7 +127,7 @@ def test_cloud_run_refuses_restored_db_with_demo_rows(tmp_path, monkeypatch, cap
     import main
     _isolated_root(tmp_path, monkeypatch)
 
-    def fake_restore(root, db_path):                          # data-state innehåller demorader
+    def fake_restore(root, db_path, reports_dir=None):        # data-state innehåller demorader
         db_path.unlink(missing_ok=True)
         Storage(db_path).upsert_events("CPI", [__import__("pandas").Timestamp("2026-01-01", tz="UTC")], "DEMO")
         return {"status": "återställd"}
@@ -137,3 +137,42 @@ def test_cloud_run_refuses_restored_db_with_demo_rows(tmp_path, monkeypatch, cap
     monkeypatch.setattr(core.state, "save_state", lambda *a, **k: pytest.fail("save får inte köras"))
     assert main.main(["cloud-run", "--no-push"]) == 1
     assert "demodata" in capsys.readouterr().err
+
+
+def test_reports_survive_across_runs(tmp_path):
+    """Varje körning startar i en tom miljö: tidigare rapporter ska återställas och finnas kvar på data-state."""
+    from core.state import restore_state, save_state
+    remote = tmp_path / "remote.git"
+    _git("init", "--bare", "-q", str(remote), cwd=tmp_path)
+    work = tmp_path / "work"
+    _git("clone", "-q", str(remote), str(work), cwd=tmp_path)
+    (work / "main.py").write_text("print(1)")
+    _git("add", ".", cwd=work)
+    _git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "init", cwd=work)
+    _git("push", "-q", "origin", "HEAD", cwd=work)
+    db = work / "data" / "agents.db"
+    db.parent.mkdir()
+    con = sqlite3.connect(db); con.execute("CREATE TABLE x (v INT)"); con.commit(); con.close()
+    rep = work / "reports"; rep.mkdir()
+    (rep / "veckorapport_2026-V50.html").write_text("vecka")
+    (rep / "analys_vecka_2026-12-13.html").write_text("analys")
+    save_state(work, db, None, rep)                           # söndagens körning
+    # måndag: ny tom miljö som bara skriver dagens rapport
+    work2 = tmp_path / "work2"
+    _git("clone", "-q", str(remote), str(work2), cwd=tmp_path)
+    db2, rep2 = work2 / "data" / "agents.db", work2 / "reports"
+    info = restore_state(work2, db2, rep2)
+    assert info["rapporter"] == 2 and (rep2 / "analys_vecka_2026-12-13.html").read_text() == "analys"
+    (rep2 / "rapport_2026-12-14.html").write_text("dag")
+    save_state(work2, db2, None, rep2)
+    # även en körning som INTE återställt rapporterna får inte radera dem
+    work3 = tmp_path / "work3"
+    _git("clone", "-q", str(remote), str(work3), cwd=tmp_path)
+    restore_state(work3, work3 / "data" / "agents.db")
+    rep3 = work3 / "reports"; rep3.mkdir()
+    (rep3 / "rapport_2026-12-15.html").write_text("dag2")
+    save_state(work3, work3 / "data" / "agents.db", None, rep3)
+    files = subprocess.run(["git", "--git-dir", str(remote), "ls-tree", "--name-only", "data-state", "reports/"],
+                           capture_output=True, text=True).stdout.split()
+    assert {"reports/veckorapport_2026-V50.html", "reports/analys_vecka_2026-12-13.html",
+            "reports/rapport_2026-12-14.html", "reports/rapport_2026-12-15.html"} <= set(files)

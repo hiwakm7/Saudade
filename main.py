@@ -95,7 +95,8 @@ def main(argv=None) -> int:
                   "Demodata får aldrig hamna på grenen data-state. Kör: python main.py cloud-run", file=sys.stderr)
             return 1
         try:
-            state_info = restore_state(repo_root(PROJECT_ROOT), cfg0.path("general.db_path"))
+            state_info = restore_state(repo_root(PROJECT_ROOT), cfg0.path("general.db_path"),
+                                       cfg0.path("general.reports_dir"))
         except Exception as e:  # noqa: BLE001
             state_info = {"status": f"kunde inte återställa: {e}"}
         try:
@@ -186,7 +187,7 @@ def _restore_if_missing(args) -> None:
     db = cfg0.path("general.db_path")
     if not Path(db).exists():
         try:
-            print(f"Tillstånd: {restore_state(repo_root(PROJECT_ROOT), db)}")
+            print(f"Tillstånd: {restore_state(repo_root(PROJECT_ROOT), db, cfg0.path('general.reports_dir'))}")
         except Exception as e:  # noqa: BLE001
             print(f"Tillstånd: kunde inte återställa: {e}")
 
