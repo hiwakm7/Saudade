@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 175 gröna) | `python -m pytest -q` |
+| Testa (ska ge 182 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -41,6 +41,11 @@ Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, mi
 - Resultatet står under "tillsyn" i SAMMANFATTNINGEN och i rapporten, och skickas som notis (en gång per dygn och fynd). Status FEL ger exitkod 1.
 - Aktualitet: under handelstid får 5m-data vara högst 45 min gammal (FEL över 3 h), nyheter högst 6 h dagtid vardagar (FEL över 36 h), och publicerad KPI/NFP ska finnas i databasen inom 2 dygn. Terminalen räknar själv ut om datan är fördröjd när sidan visas, och rapporterna börjar med "Datans aktualitet".
 
+## Kodlås (SAUDADE_KOD)
+- Är miljövariabeln `SAUDADE_KOD` satt krypterar `save_state` (core/lock.py) terminalen (`index.html`), alla `reports/*.html` och databasen (`state/agents.db.enc.*`) på data-state. Saltet står i `state/lock.json`. Sidan frågar efter koden och dekrypterar i webbläsaren.
+- Skriv aldrig koden i en fil, en commit eller en logg.
+- Kan databasen inte låsas upp (koden saknas eller är fel) stoppar cloud-run med exitkod 1. Börja ALDRIG om med en tom databas i det läget – det skulle skriva över historiken. Vid kodbyte: lägg den gamla koden i `SAUDADE_KOD_GAMMAL` under en körning.
+
 ## Ekonomisk kalender (ForexFactory)
 - Agent 02 hämtar ForexFactorys veckoflöde (`data_sources/forexfactory.py`, `nfs.faireconomy.media`) högst en gång i timmen och sparar bara USD-händelser (tabellen `ff_calendar`). 429/403 → paus 2 h (`ff:spärrad_till`); kringgå aldrig pausen.
 - Terminalens kalender visar bara USA: KPI/NFP/FOMC (utfall från FRED, prognos från ForexFactory), övriga USD-händelser från ForexFactory och Mag7-rapporter. Rapporterna listar ForexFactorys HIGH-händelser under "Schemalagda händelser".
@@ -65,7 +70,7 @@ Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, mi
 - Backtestet visas med och utan prognosfaktorn (`backtest_utan_prognoser`). Strategi 4 är agentens egen – den ändrar inte och påverkas inte av reglerna i strategi 1–3, och räknas inte in i faktorn "Dina strategier" i köp-/säljläget.
 
 ## Miljövariabler (sätts i molnmiljön, inte i repot)
-`FRED_API_KEY` (KPI/NFP/FOMC-tider), `SEC_CONTACT_EMAIL` (krävs av SEC), `NTFY_TOPIC` (push-notiser).
+`SAUDADE_KOD` (kodlås), `FRED_API_KEY` (KPI/NFP/FOMC-tider), `SEC_CONTACT_EMAIL` (krävs av SEC), `NTFY_TOPIC` (push-notiser).
 Valfritt: `TWELVEDATA_API_KEY` (reservkälla QQQ/SPY), `EMAIL_TO`, `EMAIL_USER`, `EMAIL_APP_PASSWORD` (SMTP är ofta blockerat i molnet – då används ntfy).
 
 ## Felsökning

@@ -11,6 +11,7 @@ nästa körning. Grenen innehåller alltid exakt EN commit (den skrivs över), s
 from __future__ import annotations
 
 import gzip
+import json
 import logging
 import shutil
 import sqlite3
@@ -18,6 +19,8 @@ import subprocess
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
+
+from core import lock as L
 
 log = logging.getLogger("tillstånd")
 BRANCH = "data-state"
@@ -118,14 +121,16 @@ def restore_state(root: Path, db_path: Path, reports_dir: Path | None = None) ->
     if r.returncode != 0:
         return {"status": "ingen sparad databas – första körningen laddar ner all historik"}
     names = _git("ls-tree", "-r", "--name-only", f"origin/{BRANCH}", cwd=root).stdout.split()
-    parts = sorted(n for n in names if n.startswith("state/agents.db.gz"))
+    enc = sorted(n for n in names if n.startswith("state/agents.db.enc"))
+    parts = enc or sorted(n for n in names if n.startswith("state/agents.db.gz"))
     if not parts:
         return {"status": "grenen finns men saknar databas – börjar om"}
     db_path.parent.mkdir(parents=True, exist_ok=True)
     gz = db_path.parent / "agents.db.gz.tmp"
-    with open(gz, "wb") as out:
-        for p in parts:
-            out.write(_git("show", f"origin/{BRANCH}:{p}", cwd=root, binary=True).stdout)
+    blob = b"".join(_git("show", f"origin/{BRANCH}:{p}", cwd=root, binary=True).stdout for p in parts)
+    if enc:                                   # låst databas: kräver SAUDADE_KOD – börja ALDRIG om utan den
+        blob = _unlock_db(root, blob)
+    gz.write_bytes(blob)
     for suffix in ("", "-wal", "-shm"):
         Path(str(db_path) + suffix).unlink(missing_ok=True)
     with gzip.open(gz, "rb") as fi, open(db_path, "wb") as fo:
@@ -133,13 +138,46 @@ def restore_state(root: Path, db_path: Path, reports_dir: Path | None = None) ->
     gz.unlink()
     size = db_path.stat().st_size / 1e6
     log.info("Databas återställd från %s (%.1f MB, %d delar)", BRANCH, size, len(parts))
-    out = {"status": "återställd", "storlek_mb": round(size, 1), "delar": len(parts)}
+    out = {"status": "återställd", "storlek_mb": round(size, 1), "delar": len(parts), "last": bool(enc)}
     if reports_dir is not None:
         out["rapporter"] = restore_reports(root, reports_dir)
     return out
 
 
-def _compress(db_path: Path, dest_dir: Path) -> list[Path]:
+def _lock_params(root: Path) -> dict | None:
+    r = _git("show", f"origin/{BRANCH}:state/lock.json", cwd=root, check=False)
+    if r.returncode == 0:
+        try:
+            return json.loads(r.stdout)
+        except ValueError:
+            return None
+    return None
+
+
+def _unlock_db(root: Path, blob: bytes) -> bytes:
+    params = _lock_params(root)
+    codes = [c for c in (L.code(), L.code(old=True)) if c]
+    if not params or not codes:
+        raise L.LockError("Databasen på data-state är låst men SAUDADE_KOD saknas i miljön – körningen "
+                          "stoppas så att historiken inte skrivs över")
+    for c in codes:
+        try:
+            return L.Lock(c, params).decrypt(blob)
+        except L.LockError:
+            continue
+    raise L.LockError("Fel kod: databasen på data-state går inte att låsa upp med SAUDADE_KOD "
+                      "(ange den gamla koden i SAUDADE_KOD_GAMMAL vid byte)")
+
+
+def current_lock(root: Path) -> "L.Lock | None":
+    """Låset för den här sparningen (samma salt som tidigare), eller None om ingen kod är satt."""
+    c = L.code()
+    if not c:
+        return None
+    return L.Lock(c, _lock_params(root) or L.new_params())
+
+
+def _compress(db_path: Path, dest_dir: Path, lk: "L.Lock | None" = None) -> list[Path]:
     dest_dir.mkdir(parents=True, exist_ok=True)
     compact = dest_dir / "agents.compact.db"
     con = sqlite3.connect(db_path)
@@ -150,10 +188,14 @@ def _compress(db_path: Path, dest_dir: Path) -> list[Path]:
     with open(compact, "rb") as fi, gzip.open(gz, "wb", compresslevel=6) as fo:
         shutil.copyfileobj(fi, fo)
     compact.unlink()
+    name = "agents.db.gz"
+    if lk is not None:                       # hela gz-filen krypteras och delas sedan upp
+        gz.write_bytes(lk.encrypt(gz.read_bytes()))
+        name = "agents.db.enc"
     parts, i = [], 0
     with open(gz, "rb") as f:
         while chunk := f.read(CHUNK):
-            p = dest_dir / f"agents.db.gz.{i:03d}"
+            p = dest_dir / f"{name}.{i:03d}"
             p.write_bytes(chunk)
             parts.append(p)
             i += 1
@@ -175,7 +217,10 @@ def save_state(root: Path, db_path: Path, site_index: Path | None = None,
         for p in wt.iterdir():
             if p.name != ".git":
                 shutil.rmtree(p) if p.is_dir() else p.unlink()
-        parts = _compress(db_path, wt / "state")
+        lk = current_lock(root)
+        parts = _compress(db_path, wt / "state", lk)
+        if lk is not None:
+            (wt / "state" / "lock.json").write_text(json.dumps(lk.params), encoding="utf-8")
         if site_index and site_index.exists():
             shutil.copy(site_index, wt / "index.html")
         # Rapporter: först allt som redan finns på data-state (så att inget försvinner även om körningen
@@ -191,6 +236,12 @@ def save_state(root: Path, db_path: Path, site_index: Path | None = None,
         files = sorted((wt / "reports").glob("*.html"), key=lambda f: (_report_date(f.name), f.name))
         for f in files[:-MAX_REPORTS] if len(files) > MAX_REPORTS else []:
             f.unlink()
+        if lk is not None:                   # terminalen och rapporterna låses med koden
+            for f in [wt / "index.html", *sorted((wt / "reports").glob("*.html"))]:
+                if f.exists():
+                    html = f.read_text(encoding="utf-8", errors="replace")
+                    if not L.is_locked(html):
+                        f.write_text(lk.lock_html(html, "Saudade"), encoding="utf-8")
         (wt / ".nojekyll").write_text("")
         (wt / "README.md").write_text(
             "# data-state\nSparat tillstånd för Investeringsagenter. Skrivs över vid varje körning – redigera inte.\n"
@@ -202,7 +253,7 @@ def save_state(root: Path, db_path: Path, site_index: Path | None = None,
         _git("-c", f"user.name={name}", "-c", f"user.email={mail}", "commit", "--quiet", "-m",
              f"Tillstånd {ts}", cwd=wt)
         size = sum(p.stat().st_size for p in parts) / 1e6
-        res = {"status": "sparad lokalt", "komprimerad_mb": round(size, 1), "delar": len(parts)}
+        res = {"status": "sparad lokalt", "komprimerad_mb": round(size, 1), "delar": len(parts), "last": lk is not None}
         if push:
             _git("push", "--force", "origin", f"HEAD:refs/heads/{BRANCH}", cwd=wt)
             res["status"] = f"sparad och pushad till {BRANCH}"

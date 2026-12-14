@@ -105,6 +105,15 @@ def _checks(cfg, session):
         rows = parse(r.json(), ["USD"])
         return f"{len(rows)} USD-händelser denna vecka, {sum(x['impact'] == 'HIGH' for x in rows)} med hög påverkan"
 
+    def kodlas():
+        from core.lock import MIN_LEN, code
+        c = code()
+        if not c:
+            raise Warning("SAUDADE_KOD saknas – terminalen, rapporterna och databasen på data-state är olåsta")
+        if len(c) < MIN_LEN:
+            raise Warning(f"SAUDADE_KOD är kortare än {MIN_LEN} tecken – för lätt att gissa, välj en längre kod")
+        return "terminal, rapporter och databas låses med koden"
+
     def smtp():
         e = cfg.get_path("email", {})
         user, pwd = os.environ.get(e.get("user_env", "EMAIL_USER")), os.environ.get(e.get("password_env", "EMAIL_APP_PASSWORD"))
@@ -123,6 +132,7 @@ def _checks(cfg, session):
             raise Warning("Ingen push-kanal – sätt miljövariabeln NTFY_TOPIC för notiser i mobilen")
         return f"ntfy: {'inställt' if topic else '–'}, webhook: {'ja' if n.get('webhook') else 'nej'}"
 
+    yield "Kodlås – SAUDADE_KOD", kodlas
     yield "Yahoo – dagskurser", yahoo_daily
     yield "Yahoo – 5-minutersstaplar", yahoo_5m
     yield "Coinbase – krypto 5m/60m (reserv)", coinbase

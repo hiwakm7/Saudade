@@ -98,6 +98,10 @@ def main(argv=None) -> int:
             state_info = restore_state(repo_root(PROJECT_ROOT), cfg0.path("general.db_path"),
                                        cfg0.path("general.reports_dir"))
         except Exception as e:  # noqa: BLE001
+            from core.lock import LockError
+            if isinstance(e, LockError):            # låst databas utan rätt kod: stoppa, skriv aldrig över
+                print(f"FEL: {e}", file=sys.stderr)
+                return 1
             state_info = {"status": f"kunde inte återställa: {e}"}
         try:
             assert_no_demo(cfg0.path("general.db_path"))

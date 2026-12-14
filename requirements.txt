@@ -5,3 +5,4 @@ requests>=2.31
 lxml>=5.0          # läser indexlistor (S&P 500, Nasdaq 100, OMXS30)
 yfinance>=0.2.50   # rekommenderas: kurser och nyckeltal (annars används Yahoos öppna API direkt)
 pytest>=8.0
+cryptography>=42       # kodlåset (SAUDADE_KOD): sidan, rapporterna och databasen krypteras
