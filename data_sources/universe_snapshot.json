@@ -1,0 +1,2751 @@
+{
+"skapad": "2026-12-14",
+"kalla": "Symbolerna i databasen före nollställningen den 14 december 2026 (S&P 500, Nasdaq-100 och OMXS30 från Wikipedia). Används bara när Wikipedia inte kan nås.",
+"members": {
+"sp500": [
+{
+"ticker": "A",
+"name": "A",
+"sector": ""
+},
+{
+"ticker": "AAPL",
+"name": "AAPL",
+"sector": ""
+},
+{
+"ticker": "ABBV",
+"name": "ABBV",
+"sector": ""
+},
+{
+"ticker": "ABNB",
+"name": "ABNB",
+"sector": ""
+},
+{
+"ticker": "ABT",
+"name": "ABT",
+"sector": ""
+},
+{
+"ticker": "ACGL",
+"name": "ACGL",
+"sector": ""
+},
+{
+"ticker": "ACN",
+"name": "ACN",
+"sector": ""
+},
+{
+"ticker": "ADBE",
+"name": "ADBE",
+"sector": ""
+},
+{
+"ticker": "ADI",
+"name": "ADI",
+"sector": ""
+},
+{
+"ticker": "ADM",
+"name": "ADM",
+"sector": ""
+},
+{
+"ticker": "ADP",
+"name": "ADP",
+"sector": ""
+},
+{
+"ticker": "ADSK",
+"name": "ADSK",
+"sector": ""
+},
+{
+"ticker": "AEE",
+"name": "AEE",
+"sector": ""
+},
+{
+"ticker": "AEP",
+"name": "AEP",
+"sector": ""
+},
+{
+"ticker": "AFL",
+"name": "AFL",
+"sector": ""
+},
+{
+"ticker": "AIG",
+"name": "AIG",
+"sector": ""
+},
+{
+"ticker": "AIZ",
+"name": "AIZ",
+"sector": ""
+},
+{
+"ticker": "AJG",
+"name": "AJG",
+"sector": ""
+},
+{
+"ticker": "AKAM",
+"name": "AKAM",
+"sector": ""
+},
+{
+"ticker": "ALAB",
+"name": "ALAB",
+"sector": ""
+},
+{
+"ticker": "ALB",
+"name": "ALB",
+"sector": ""
+},
+{
+"ticker": "ALGN",
+"name": "ALGN",
+"sector": ""
+},
+{
+"ticker": "ALL",
+"name": "ALL",
+"sector": ""
+},
+{
+"ticker": "ALLE",
+"name": "ALLE",
+"sector": ""
+},
+{
+"ticker": "ALNY",
+"name": "ALNY",
+"sector": ""
+},
+{
+"ticker": "AMAT",
+"name": "AMAT",
+"sector": ""
+},
+{
+"ticker": "AMCR",
+"name": "AMCR",
+"sector": ""
+},
+{
+"ticker": "AMD",
+"name": "AMD",
+"sector": ""
+},
+{
+"ticker": "AME",
+"name": "AME",
+"sector": ""
+},
+{
+"ticker": "AMGN",
+"name": "AMGN",
+"sector": ""
+},
+{
+"ticker": "AMP",
+"name": "AMP",
+"sector": ""
+},
+{
+"ticker": "AMT",
+"name": "AMT",
+"sector": ""
+},
+{
+"ticker": "AMZN",
+"name": "AMZN",
+"sector": ""
+},
+{
+"ticker": "ANET",
+"name": "ANET",
+"sector": ""
+},
+{
+"ticker": "AON",
+"name": "AON",
+"sector": ""
+},
+{
+"ticker": "AOS",
+"name": "AOS",
+"sector": ""
+},
+{
+"ticker": "APA",
+"name": "APA",
+"sector": ""
+},
+{
+"ticker": "APD",
+"name": "APD",
+"sector": ""
+},
+{
+"ticker": "APH",
+"name": "APH",
+"sector": ""
+},
+{
+"ticker": "APO",
+"name": "APO",
+"sector": ""
+},
+{
+"ticker": "APP",
+"name": "APP",
+"sector": ""
+},
+{
+"ticker": "APTV",
+"name": "APTV",
+"sector": ""
+},
+{
+"ticker": "ARE",
+"name": "ARE",
+"sector": ""
+},
+{
+"ticker": "ARES",
+"name": "ARES",
+"sector": ""
+},
+{
+"ticker": "ARM",
+"name": "ARM",
+"sector": ""
+},
+{
+"ticker": "ASML",
+"name": "ASML",
+"sector": ""
+},
+{
+"ticker": "ATO",
+"name": "ATO",
+"sector": ""
+},
+{
+"ticker": "AVGO",
+"name": "AVGO",
+"sector": ""
+},
+{
+"ticker": "AVY",
+"name": "AVY",
+"sector": ""
+},
+{
+"ticker": "AWK",
+"name": "AWK",
+"sector": ""
+},
+{
+"ticker": "AXON",
+"name": "AXON",
+"sector": ""
+},
+{
+"ticker": "AXP",
+"name": "AXP",
+"sector": ""
+},
+{
+"ticker": "AZO",
+"name": "AZO",
+"sector": ""
+},
+{
+"ticker": "BA",
+"name": "BA",
+"sector": ""
+},
+{
+"ticker": "BAC",
+"name": "BAC",
+"sector": ""
+},
+{
+"ticker": "BALL",
+"name": "BALL",
+"sector": ""
+},
+{
+"ticker": "BAX",
+"name": "BAX",
+"sector": ""
+},
+{
+"ticker": "BBY",
+"name": "BBY",
+"sector": ""
+},
+{
+"ticker": "BDX",
+"name": "BDX",
+"sector": ""
+},
+{
+"ticker": "BE",
+"name": "BE",
+"sector": ""
+},
+{
+"ticker": "BEN",
+"name": "BEN",
+"sector": ""
+},
+{
+"ticker": "BF-B",
+"name": "BF-B",
+"sector": ""
+},
+{
+"ticker": "BG",
+"name": "BG",
+"sector": ""
+},
+{
+"ticker": "BIIB",
+"name": "BIIB",
+"sector": ""
+},
+{
+"ticker": "BKNG",
+"name": "BKNG",
+"sector": ""
+},
+{
+"ticker": "BKR",
+"name": "BKR",
+"sector": ""
+},
+{
+"ticker": "BLK",
+"name": "BLK",
+"sector": ""
+},
+{
+"ticker": "BMY",
+"name": "BMY",
+"sector": ""
+},
+{
+"ticker": "BNY",
+"name": "BNY",
+"sector": ""
+},
+{
+"ticker": "BR",
+"name": "BR",
+"sector": ""
+},
+{
+"ticker": "BRK-B",
+"name": "BRK-B",
+"sector": ""
+},
+{
+"ticker": "BRO",
+"name": "BRO",
+"sector": ""
+},
+{
+"ticker": "BSX",
+"name": "BSX",
+"sector": ""
+},
+{
+"ticker": "BX",
+"name": "BX",
+"sector": ""
+},
+{
+"ticker": "BXP",
+"name": "BXP",
+"sector": ""
+},
+{
+"ticker": "C",
+"name": "C",
+"sector": ""
+},
+{
+"ticker": "CAH",
+"name": "CAH",
+"sector": ""
+},
+{
+"ticker": "CARR",
+"name": "CARR",
+"sector": ""
+},
+{
+"ticker": "CASY",
+"name": "CASY",
+"sector": ""
+},
+{
+"ticker": "CAT",
+"name": "CAT",
+"sector": ""
+},
+{
+"ticker": "CB",
+"name": "CB",
+"sector": ""
+},
+{
+"ticker": "CBOE",
+"name": "CBOE",
+"sector": ""
+},
+{
+"ticker": "CBRE",
+"name": "CBRE",
+"sector": ""
+},
+{
+"ticker": "CCEP",
+"name": "CCEP",
+"sector": ""
+},
+{
+"ticker": "CCI",
+"name": "CCI",
+"sector": ""
+},
+{
+"ticker": "CCL",
+"name": "CCL",
+"sector": ""
+},
+{
+"ticker": "CDNS",
+"name": "CDNS",
+"sector": ""
+},
+{
+"ticker": "CDW",
+"name": "CDW",
+"sector": ""
+},
+{
+"ticker": "CEG",
+"name": "CEG",
+"sector": ""
+},
+{
+"ticker": "CF",
+"name": "CF",
+"sector": ""
+},
+{
+"ticker": "CFG",
+"name": "CFG",
+"sector": ""
+},
+{
+"ticker": "CHD",
+"name": "CHD",
+"sector": ""
+},
+{
+"ticker": "CHRW",
+"name": "CHRW",
+"sector": ""
+},
+{
+"ticker": "CHTR",
+"name": "CHTR",
+"sector": ""
+},
+{
+"ticker": "CI",
+"name": "CI",
+"sector": ""
+},
+{
+"ticker": "CIEN",
+"name": "CIEN",
+"sector": ""
+},
+{
+"ticker": "CINF",
+"name": "CINF",
+"sector": ""
+},
+{
+"ticker": "CL",
+"name": "CL",
+"sector": ""
+},
+{
+"ticker": "CLX",
+"name": "CLX",
+"sector": ""
+},
+{
+"ticker": "CMCSA",
+"name": "CMCSA",
+"sector": ""
+},
+{
+"ticker": "CME",
+"name": "CME",
+"sector": ""
+},
+{
+"ticker": "CMG",
+"name": "CMG",
+"sector": ""
+},
+{
+"ticker": "CMI",
+"name": "CMI",
+"sector": ""
+},
+{
+"ticker": "CMS",
+"name": "CMS",
+"sector": ""
+},
+{
+"ticker": "CNC",
+"name": "CNC",
+"sector": ""
+},
+{
+"ticker": "CNP",
+"name": "CNP",
+"sector": ""
+},
+{
+"ticker": "COF",
+"name": "COF",
+"sector": ""
+},
+{
+"ticker": "COHR",
+"name": "COHR",
+"sector": ""
+},
+{
+"ticker": "COIN",
+"name": "COIN",
+"sector": ""
+},
+{
+"ticker": "COO",
+"name": "COO",
+"sector": ""
+},
+{
+"ticker": "COP",
+"name": "COP",
+"sector": ""
+},
+{
+"ticker": "COR",
+"name": "COR",
+"sector": ""
+},
+{
+"ticker": "COST",
+"name": "COST",
+"sector": ""
+},
+{
+"ticker": "CPAY",
+"name": "CPAY",
+"sector": ""
+},
+{
+"ticker": "CPRT",
+"name": "CPRT",
+"sector": ""
+},
+{
+"ticker": "CPT",
+"name": "CPT",
+"sector": ""
+},
+{
+"ticker": "CRH",
+"name": "CRH",
+"sector": ""
+},
+{
+"ticker": "CRL",
+"name": "CRL",
+"sector": ""
+},
+{
+"ticker": "CRM",
+"name": "CRM",
+"sector": ""
+},
+{
+"ticker": "CRWD",
+"name": "CRWD",
+"sector": ""
+},
+{
+"ticker": "CRWV",
+"name": "CRWV",
+"sector": ""
+},
+{
+"ticker": "CSCO",
+"name": "CSCO",
+"sector": ""
+},
+{
+"ticker": "CSGP",
+"name": "CSGP",
+"sector": ""
+},
+{
+"ticker": "CSX",
+"name": "CSX",
+"sector": ""
+},
+{
+"ticker": "CTAS",
+"name": "CTAS",
+"sector": ""
+},
+{
+"ticker": "CTSH",
+"name": "CTSH",
+"sector": ""
+},
+{
+"ticker": "CVNA",
+"name": "CVNA",
+"sector": ""
+},
+{
+"ticker": "CVS",
+"name": "CVS",
+"sector": ""
+},
+{
+"ticker": "CVX",
+"name": "CVX",
+"sector": ""
+},
+{
+"ticker": "D",
+"name": "D",
+"sector": ""
+},
+{
+"ticker": "DAL",
+"name": "DAL",
+"sector": ""
+},
+{
+"ticker": "DASH",
+"name": "DASH",
+"sector": ""
+},
+{
+"ticker": "DD",
+"name": "DD",
+"sector": ""
+},
+{
+"ticker": "DDOG",
+"name": "DDOG",
+"sector": ""
+},
+{
+"ticker": "DE",
+"name": "DE",
+"sector": ""
+},
+{
+"ticker": "DECK",
+"name": "DECK",
+"sector": ""
+},
+{
+"ticker": "DELL",
+"name": "DELL",
+"sector": ""
+},
+{
+"ticker": "DG",
+"name": "DG",
+"sector": ""
+},
+{
+"ticker": "DGX",
+"name": "DGX",
+"sector": ""
+},
+{
+"ticker": "DHI",
+"name": "DHI",
+"sector": ""
+},
+{
+"ticker": "DHR",
+"name": "DHR",
+"sector": ""
+},
+{
+"ticker": "DIS",
+"name": "DIS",
+"sector": ""
+},
+{
+"ticker": "DLR",
+"name": "DLR",
+"sector": ""
+},
+{
+"ticker": "DLTR",
+"name": "DLTR",
+"sector": ""
+},
+{
+"ticker": "DOC",
+"name": "DOC",
+"sector": ""
+},
+{
+"ticker": "DOV",
+"name": "DOV",
+"sector": ""
+},
+{
+"ticker": "DOW",
+"name": "DOW",
+"sector": ""
+},
+{
+"ticker": "DPZ",
+"name": "DPZ",
+"sector": ""
+},
+{
+"ticker": "DRI",
+"name": "DRI",
+"sector": ""
+},
+{
+"ticker": "DTE",
+"name": "DTE",
+"sector": ""
+},
+{
+"ticker": "DUK",
+"name": "DUK",
+"sector": ""
+},
+{
+"ticker": "DVA",
+"name": "DVA",
+"sector": ""
+},
+{
+"ticker": "DVN",
+"name": "DVN",
+"sector": ""
+},
+{
+"ticker": "DXCM",
+"name": "DXCM",
+"sector": ""
+},
+{
+"ticker": "EBAY",
+"name": "EBAY",
+"sector": ""
+},
+{
+"ticker": "ECHO",
+"name": "ECHO",
+"sector": ""
+},
+{
+"ticker": "ECL",
+"name": "ECL",
+"sector": ""
+},
+{
+"ticker": "ED",
+"name": "ED",
+"sector": ""
+},
+{
+"ticker": "EFX",
+"name": "EFX",
+"sector": ""
+},
+{
+"ticker": "EG",
+"name": "EG",
+"sector": ""
+},
+{
+"ticker": "EIX",
+"name": "EIX",
+"sector": ""
+},
+{
+"ticker": "EL",
+"name": "EL",
+"sector": ""
+},
+{
+"ticker": "ELV",
+"name": "ELV",
+"sector": ""
+},
+{
+"ticker": "EME",
+"name": "EME",
+"sector": ""
+},
+{
+"ticker": "EMR",
+"name": "EMR",
+"sector": ""
+},
+{
+"ticker": "EOG",
+"name": "EOG",
+"sector": ""
+},
+{
+"ticker": "EQIX",
+"name": "EQIX",
+"sector": ""
+},
+{
+"ticker": "EQT",
+"name": "EQT",
+"sector": ""
+},
+{
+"ticker": "ERIE",
+"name": "ERIE",
+"sector": ""
+},
+{
+"ticker": "ES",
+"name": "ES",
+"sector": ""
+},
+{
+"ticker": "ESS",
+"name": "ESS",
+"sector": ""
+},
+{
+"ticker": "ETN",
+"name": "ETN",
+"sector": ""
+},
+{
+"ticker": "ETR",
+"name": "ETR",
+"sector": ""
+},
+{
+"ticker": "EVRG",
+"name": "EVRG",
+"sector": ""
+},
+{
+"ticker": "EW",
+"name": "EW",
+"sector": ""
+},
+{
+"ticker": "EXC",
+"name": "EXC",
+"sector": ""
+},
+{
+"ticker": "EXE",
+"name": "EXE",
+"sector": ""
+},
+{
+"ticker": "EXPD",
+"name": "EXPD",
+"sector": ""
+},
+{
+"ticker": "EXPE",
+"name": "EXPE",
+"sector": ""
+},
+{
+"ticker": "EXR",
+"name": "EXR",
+"sector": ""
+},
+{
+"ticker": "F",
+"name": "F",
+"sector": ""
+},
+{
+"ticker": "FANG",
+"name": "FANG",
+"sector": ""
+},
+{
+"ticker": "FAST",
+"name": "FAST",
+"sector": ""
+},
+{
+"ticker": "FCX",
+"name": "FCX",
+"sector": ""
+},
+{
+"ticker": "FDS",
+"name": "FDS",
+"sector": ""
+},
+{
+"ticker": "FDX",
+"name": "FDX",
+"sector": ""
+},
+{
+"ticker": "FDXF",
+"name": "FDXF",
+"sector": ""
+},
+{
+"ticker": "FE",
+"name": "FE",
+"sector": ""
+},
+{
+"ticker": "FER",
+"name": "FER",
+"sector": ""
+},
+{
+"ticker": "FERG",
+"name": "FERG",
+"sector": ""
+},
+{
+"ticker": "FFIV",
+"name": "FFIV",
+"sector": ""
+},
+{
+"ticker": "FICO",
+"name": "FICO",
+"sector": ""
+},
+{
+"ticker": "FIS",
+"name": "FIS",
+"sector": ""
+},
+{
+"ticker": "FISV",
+"name": "FISV",
+"sector": ""
+},
+{
+"ticker": "FITB",
+"name": "FITB",
+"sector": ""
+},
+{
+"ticker": "FIX",
+"name": "FIX",
+"sector": ""
+},
+{
+"ticker": "FLEX",
+"name": "FLEX",
+"sector": ""
+},
+{
+"ticker": "FOX",
+"name": "FOX",
+"sector": ""
+},
+{
+"ticker": "FOXA",
+"name": "FOXA",
+"sector": ""
+},
+{
+"ticker": "FRT",
+"name": "FRT",
+"sector": ""
+},
+{
+"ticker": "FSLR",
+"name": "FSLR",
+"sector": ""
+},
+{
+"ticker": "FTNT",
+"name": "FTNT",
+"sector": ""
+},
+{
+"ticker": "FTV",
+"name": "FTV",
+"sector": ""
+},
+{
+"ticker": "GD",
+"name": "GD",
+"sector": ""
+},
+{
+"ticker": "GDDY",
+"name": "GDDY",
+"sector": ""
+},
+{
+"ticker": "GE",
+"name": "GE",
+"sector": ""
+},
+{
+"ticker": "GEHC",
+"name": "GEHC",
+"sector": ""
+},
+{
+"ticker": "GEN",
+"name": "GEN",
+"sector": ""
+},
+{
+"ticker": "GEV",
+"name": "GEV",
+"sector": ""
+},
+{
+"ticker": "GILD",
+"name": "GILD",
+"sector": ""
+},
+{
+"ticker": "GIS",
+"name": "GIS",
+"sector": ""
+},
+{
+"ticker": "GL",
+"name": "GL",
+"sector": ""
+},
+{
+"ticker": "GLW",
+"name": "GLW",
+"sector": ""
+},
+{
+"ticker": "GM",
+"name": "GM",
+"sector": ""
+},
+{
+"ticker": "GNRC",
+"name": "GNRC",
+"sector": ""
+},
+{
+"ticker": "GOOG",
+"name": "GOOG",
+"sector": ""
+},
+{
+"ticker": "GOOGL",
+"name": "GOOGL",
+"sector": ""
+},
+{
+"ticker": "GPC",
+"name": "GPC",
+"sector": ""
+},
+{
+"ticker": "GPN",
+"name": "GPN",
+"sector": ""
+},
+{
+"ticker": "GRMN",
+"name": "GRMN",
+"sector": ""
+},
+{
+"ticker": "GS",
+"name": "GS",
+"sector": ""
+},
+{
+"ticker": "GWW",
+"name": "GWW",
+"sector": ""
+},
+{
+"ticker": "HAL",
+"name": "HAL",
+"sector": ""
+},
+{
+"ticker": "HAS",
+"name": "HAS",
+"sector": ""
+},
+{
+"ticker": "HBAN",
+"name": "HBAN",
+"sector": ""
+},
+{
+"ticker": "HCA",
+"name": "HCA",
+"sector": ""
+},
+{
+"ticker": "HD",
+"name": "HD",
+"sector": ""
+},
+{
+"ticker": "HIG",
+"name": "HIG",
+"sector": ""
+},
+{
+"ticker": "HII",
+"name": "HII",
+"sector": ""
+},
+{
+"ticker": "HLT",
+"name": "HLT",
+"sector": ""
+},
+{
+"ticker": "HON",
+"name": "HON",
+"sector": ""
+},
+{
+"ticker": "HONA",
+"name": "HONA",
+"sector": ""
+},
+{
+"ticker": "HOOD",
+"name": "HOOD",
+"sector": ""
+},
+{
+"ticker": "HPE",
+"name": "HPE",
+"sector": ""
+},
+{
+"ticker": "HPQ",
+"name": "HPQ",
+"sector": ""
+},
+{
+"ticker": "HRL",
+"name": "HRL",
+"sector": ""
+},
+{
+"ticker": "HSIC",
+"name": "HSIC",
+"sector": ""
+},
+{
+"ticker": "HST",
+"name": "HST",
+"sector": ""
+},
+{
+"ticker": "HSY",
+"name": "HSY",
+"sector": ""
+},
+{
+"ticker": "HUBB",
+"name": "HUBB",
+"sector": ""
+},
+{
+"ticker": "HUM",
+"name": "HUM",
+"sector": ""
+},
+{
+"ticker": "HWM",
+"name": "HWM",
+"sector": ""
+},
+{
+"ticker": "IBKR",
+"name": "IBKR",
+"sector": ""
+},
+{
+"ticker": "IBM",
+"name": "IBM",
+"sector": ""
+},
+{
+"ticker": "ICE",
+"name": "ICE",
+"sector": ""
+},
+{
+"ticker": "IDXX",
+"name": "IDXX",
+"sector": ""
+},
+{
+"ticker": "IEX",
+"name": "IEX",
+"sector": ""
+},
+{
+"ticker": "IFF",
+"name": "IFF",
+"sector": ""
+},
+{
+"ticker": "ILMN",
+"name": "ILMN",
+"sector": ""
+},
+{
+"ticker": "INCY",
+"name": "INCY",
+"sector": ""
+},
+{
+"ticker": "INTC",
+"name": "INTC",
+"sector": ""
+},
+{
+"ticker": "INTU",
+"name": "INTU",
+"sector": ""
+},
+{
+"ticker": "INVH",
+"name": "INVH",
+"sector": ""
+},
+{
+"ticker": "IP",
+"name": "IP",
+"sector": ""
+},
+{
+"ticker": "IQV",
+"name": "IQV",
+"sector": ""
+},
+{
+"ticker": "IR",
+"name": "IR",
+"sector": ""
+},
+{
+"ticker": "IRM",
+"name": "IRM",
+"sector": ""
+},
+{
+"ticker": "ISRG",
+"name": "ISRG",
+"sector": ""
+},
+{
+"ticker": "IT",
+"name": "IT",
+"sector": ""
+},
+{
+"ticker": "ITW",
+"name": "ITW",
+"sector": ""
+},
+{
+"ticker": "IVZ",
+"name": "IVZ",
+"sector": ""
+},
+{
+"ticker": "J",
+"name": "J",
+"sector": ""
+},
+{
+"ticker": "JBHT",
+"name": "JBHT",
+"sector": ""
+},
+{
+"ticker": "JBL",
+"name": "JBL",
+"sector": ""
+},
+{
+"ticker": "JCI",
+"name": "JCI",
+"sector": ""
+},
+{
+"ticker": "JKHY",
+"name": "JKHY",
+"sector": ""
+},
+{
+"ticker": "JNJ",
+"name": "JNJ",
+"sector": ""
+},
+{
+"ticker": "JPM",
+"name": "JPM",
+"sector": ""
+},
+{
+"ticker": "KDP",
+"name": "KDP",
+"sector": ""
+},
+{
+"ticker": "KEY",
+"name": "KEY",
+"sector": ""
+},
+{
+"ticker": "KEYS",
+"name": "KEYS",
+"sector": ""
+},
+{
+"ticker": "KHC",
+"name": "KHC",
+"sector": ""
+},
+{
+"ticker": "KIM",
+"name": "KIM",
+"sector": ""
+},
+{
+"ticker": "KKR",
+"name": "KKR",
+"sector": ""
+},
+{
+"ticker": "KLAC",
+"name": "KLAC",
+"sector": ""
+},
+{
+"ticker": "KMB",
+"name": "KMB",
+"sector": ""
+},
+{
+"ticker": "KMI",
+"name": "KMI",
+"sector": ""
+},
+{
+"ticker": "KO",
+"name": "KO",
+"sector": ""
+},
+{
+"ticker": "KR",
+"name": "KR",
+"sector": ""
+},
+{
+"ticker": "L",
+"name": "L",
+"sector": ""
+},
+{
+"ticker": "LDOS",
+"name": "LDOS",
+"sector": ""
+},
+{
+"ticker": "LEN",
+"name": "LEN",
+"sector": ""
+},
+{
+"ticker": "LH",
+"name": "LH",
+"sector": ""
+},
+{
+"ticker": "LHX",
+"name": "LHX",
+"sector": ""
+},
+{
+"ticker": "LII",
+"name": "LII",
+"sector": ""
+},
+{
+"ticker": "LIN",
+"name": "LIN",
+"sector": ""
+},
+{
+"ticker": "LITE",
+"name": "LITE",
+"sector": ""
+},
+{
+"ticker": "LLY",
+"name": "LLY",
+"sector": ""
+},
+{
+"ticker": "LMT",
+"name": "LMT",
+"sector": ""
+},
+{
+"ticker": "LNT",
+"name": "LNT",
+"sector": ""
+},
+{
+"ticker": "LOW",
+"name": "LOW",
+"sector": ""
+},
+{
+"ticker": "LRCX",
+"name": "LRCX",
+"sector": ""
+},
+{
+"ticker": "LULU",
+"name": "LULU",
+"sector": ""
+},
+{
+"ticker": "LUV",
+"name": "LUV",
+"sector": ""
+},
+{
+"ticker": "LVS",
+"name": "LVS",
+"sector": ""
+},
+{
+"ticker": "LYB",
+"name": "LYB",
+"sector": ""
+},
+{
+"ticker": "LYV",
+"name": "LYV",
+"sector": ""
+},
+{
+"ticker": "MA",
+"name": "MA",
+"sector": ""
+},
+{
+"ticker": "MAA",
+"name": "MAA",
+"sector": ""
+},
+{
+"ticker": "MAR",
+"name": "MAR",
+"sector": ""
+},
+{
+"ticker": "MAS",
+"name": "MAS",
+"sector": ""
+},
+{
+"ticker": "MCD",
+"name": "MCD",
+"sector": ""
+},
+{
+"ticker": "MCHP",
+"name": "MCHP",
+"sector": ""
+},
+{
+"ticker": "MCK",
+"name": "MCK",
+"sector": ""
+},
+{
+"ticker": "MCO",
+"name": "MCO",
+"sector": ""
+},
+{
+"ticker": "MDLZ",
+"name": "MDLZ",
+"sector": ""
+},
+{
+"ticker": "MDT",
+"name": "MDT",
+"sector": ""
+},
+{
+"ticker": "MELI",
+"name": "MELI",
+"sector": ""
+},
+{
+"ticker": "MET",
+"name": "MET",
+"sector": ""
+},
+{
+"ticker": "META",
+"name": "META",
+"sector": ""
+},
+{
+"ticker": "MGM",
+"name": "MGM",
+"sector": ""
+},
+{
+"ticker": "MKC",
+"name": "MKC",
+"sector": ""
+},
+{
+"ticker": "MLM",
+"name": "MLM",
+"sector": ""
+},
+{
+"ticker": "MMM",
+"name": "MMM",
+"sector": ""
+},
+{
+"ticker": "MNST",
+"name": "MNST",
+"sector": ""
+},
+{
+"ticker": "MO",
+"name": "MO",
+"sector": ""
+},
+{
+"ticker": "MOS",
+"name": "MOS",
+"sector": ""
+},
+{
+"ticker": "MPC",
+"name": "MPC",
+"sector": ""
+},
+{
+"ticker": "MPWR",
+"name": "MPWR",
+"sector": ""
+},
+{
+"ticker": "MRK",
+"name": "MRK",
+"sector": ""
+},
+{
+"ticker": "MRNA",
+"name": "MRNA",
+"sector": ""
+},
+{
+"ticker": "MRSH",
+"name": "MRSH",
+"sector": ""
+},
+{
+"ticker": "MRVL",
+"name": "MRVL",
+"sector": ""
+},
+{
+"ticker": "MS",
+"name": "MS",
+"sector": ""
+},
+{
+"ticker": "MSCI",
+"name": "MSCI",
+"sector": ""
+},
+{
+"ticker": "MSFT",
+"name": "MSFT",
+"sector": ""
+},
+{
+"ticker": "MSI",
+"name": "MSI",
+"sector": ""
+},
+{
+"ticker": "MSTR",
+"name": "MSTR",
+"sector": ""
+},
+{
+"ticker": "MTB",
+"name": "MTB",
+"sector": ""
+},
+{
+"ticker": "MTD",
+"name": "MTD",
+"sector": ""
+},
+{
+"ticker": "MU",
+"name": "MU",
+"sector": ""
+},
+{
+"ticker": "NBIS",
+"name": "NBIS",
+"sector": ""
+},
+{
+"ticker": "NCLH",
+"name": "NCLH",
+"sector": ""
+},
+{
+"ticker": "NDAQ",
+"name": "NDAQ",
+"sector": ""
+},
+{
+"ticker": "NDSN",
+"name": "NDSN",
+"sector": ""
+},
+{
+"ticker": "NEE",
+"name": "NEE",
+"sector": ""
+},
+{
+"ticker": "NEM",
+"name": "NEM",
+"sector": ""
+},
+{
+"ticker": "NFLX",
+"name": "NFLX",
+"sector": ""
+},
+{
+"ticker": "NI",
+"name": "NI",
+"sector": ""
+},
+{
+"ticker": "NKE",
+"name": "NKE",
+"sector": ""
+},
+{
+"ticker": "NOC",
+"name": "NOC",
+"sector": ""
+},
+{
+"ticker": "NOW",
+"name": "NOW",
+"sector": ""
+},
+{
+"ticker": "NRG",
+"name": "NRG",
+"sector": ""
+},
+{
+"ticker": "NSC",
+"name": "NSC",
+"sector": ""
+},
+{
+"ticker": "NTAP",
+"name": "NTAP",
+"sector": ""
+},
+{
+"ticker": "NTRS",
+"name": "NTRS",
+"sector": ""
+},
+{
+"ticker": "NUE",
+"name": "NUE",
+"sector": ""
+},
+{
+"ticker": "NVDA",
+"name": "NVDA",
+"sector": ""
+},
+{
+"ticker": "NVR",
+"name": "NVR",
+"sector": ""
+},
+{
+"ticker": "NWS",
+"name": "NWS",
+"sector": ""
+},
+{
+"ticker": "NWSA",
+"name": "NWSA",
+"sector": ""
+},
+{
+"ticker": "NXPI",
+"name": "NXPI",
+"sector": ""
+},
+{
+"ticker": "O",
+"name": "O",
+"sector": ""
+},
+{
+"ticker": "ODFL",
+"name": "ODFL",
+"sector": ""
+},
+{
+"ticker": "OKE",
+"name": "OKE",
+"sector": ""
+},
+{
+"ticker": "OKTA",
+"name": "OKTA",
+"sector": ""
+},
+{
+"ticker": "OMC",
+"name": "OMC",
+"sector": ""
+},
+{
+"ticker": "ON",
+"name": "ON",
+"sector": ""
+},
+{
+"ticker": "ORCL",
+"name": "ORCL",
+"sector": ""
+},
+{
+"ticker": "ORLY",
+"name": "ORLY",
+"sector": ""
+},
+{
+"ticker": "OTIS",
+"name": "OTIS",
+"sector": ""
+},
+{
+"ticker": "OXY",
+"name": "OXY",
+"sector": ""
+},
+{
+"ticker": "P",
+"name": "P",
+"sector": ""
+},
+{
+"ticker": "PANW",
+"name": "PANW",
+"sector": ""
+},
+{
+"ticker": "PAYX",
+"name": "PAYX",
+"sector": ""
+},
+{
+"ticker": "PCAR",
+"name": "PCAR",
+"sector": ""
+},
+{
+"ticker": "PCG",
+"name": "PCG",
+"sector": ""
+},
+{
+"ticker": "PDD",
+"name": "PDD",
+"sector": ""
+},
+{
+"ticker": "PEG",
+"name": "PEG",
+"sector": ""
+},
+{
+"ticker": "PEP",
+"name": "PEP",
+"sector": ""
+},
+{
+"ticker": "PFE",
+"name": "PFE",
+"sector": ""
+},
+{
+"ticker": "PFG",
+"name": "PFG",
+"sector": ""
+},
+{
+"ticker": "PG",
+"name": "PG",
+"sector": ""
+},
+{
+"ticker": "PGR",
+"name": "PGR",
+"sector": ""
+},
+{
+"ticker": "PH",
+"name": "PH",
+"sector": ""
+},
+{
+"ticker": "PHM",
+"name": "PHM",
+"sector": ""
+},
+{
+"ticker": "PKG",
+"name": "PKG",
+"sector": ""
+},
+{
+"ticker": "PLD",
+"name": "PLD",
+"sector": ""
+},
+{
+"ticker": "PLTR",
+"name": "PLTR",
+"sector": ""
+},
+{
+"ticker": "PM",
+"name": "PM",
+"sector": ""
+},
+{
+"ticker": "PNC",
+"name": "PNC",
+"sector": ""
+},
+{
+"ticker": "PNR",
+"name": "PNR",
+"sector": ""
+},
+{
+"ticker": "PNW",
+"name": "PNW",
+"sector": ""
+},
+{
+"ticker": "PODD",
+"name": "PODD",
+"sector": ""
+},
+{
+"ticker": "PPG",
+"name": "PPG",
+"sector": ""
+},
+{
+"ticker": "PPL",
+"name": "PPL",
+"sector": ""
+},
+{
+"ticker": "PRU",
+"name": "PRU",
+"sector": ""
+},
+{
+"ticker": "PSA",
+"name": "PSA",
+"sector": ""
+},
+{
+"ticker": "PSX",
+"name": "PSX",
+"sector": ""
+},
+{
+"ticker": "PTC",
+"name": "PTC",
+"sector": ""
+},
+{
+"ticker": "PWR",
+"name": "PWR",
+"sector": ""
+},
+{
+"ticker": "PYPL",
+"name": "PYPL",
+"sector": ""
+},
+{
+"ticker": "Q",
+"name": "Q",
+"sector": ""
+},
+{
+"ticker": "QCOM",
+"name": "QCOM",
+"sector": ""
+},
+{
+"ticker": "RCL",
+"name": "RCL",
+"sector": ""
+},
+{
+"ticker": "RDDT",
+"name": "RDDT",
+"sector": ""
+},
+{
+"ticker": "REG",
+"name": "REG",
+"sector": ""
+},
+{
+"ticker": "REGN",
+"name": "REGN",
+"sector": ""
+},
+{
+"ticker": "RF",
+"name": "RF",
+"sector": ""
+},
+{
+"ticker": "RJF",
+"name": "RJF",
+"sector": ""
+},
+{
+"ticker": "RKLB",
+"name": "RKLB",
+"sector": ""
+},
+{
+"ticker": "RKT",
+"name": "RKT",
+"sector": ""
+},
+{
+"ticker": "RL",
+"name": "RL",
+"sector": ""
+},
+{
+"ticker": "RMD",
+"name": "RMD",
+"sector": ""
+},
+{
+"ticker": "ROK",
+"name": "ROK",
+"sector": ""
+},
+{
+"ticker": "ROL",
+"name": "ROL",
+"sector": ""
+},
+{
+"ticker": "ROP",
+"name": "ROP",
+"sector": ""
+},
+{
+"ticker": "ROST",
+"name": "ROST",
+"sector": ""
+},
+{
+"ticker": "RSG",
+"name": "RSG",
+"sector": ""
+},
+{
+"ticker": "RTX",
+"name": "RTX",
+"sector": ""
+},
+{
+"ticker": "RVTY",
+"name": "RVTY",
+"sector": ""
+},
+{
+"ticker": "SBAC",
+"name": "SBAC",
+"sector": ""
+},
+{
+"ticker": "SBUX",
+"name": "SBUX",
+"sector": ""
+},
+{
+"ticker": "SCHW",
+"name": "SCHW",
+"sector": ""
+},
+{
+"ticker": "SHOP",
+"name": "SHOP",
+"sector": ""
+},
+{
+"ticker": "SHW",
+"name": "SHW",
+"sector": ""
+},
+{
+"ticker": "SJM",
+"name": "SJM",
+"sector": ""
+},
+{
+"ticker": "SKYD",
+"name": "SKYD",
+"sector": ""
+},
+{
+"ticker": "SLB",
+"name": "SLB",
+"sector": ""
+},
+{
+"ticker": "SMCI",
+"name": "SMCI",
+"sector": ""
+},
+{
+"ticker": "SN",
+"name": "SN",
+"sector": ""
+},
+{
+"ticker": "SNA",
+"name": "SNA",
+"sector": ""
+},
+{
+"ticker": "SNDK",
+"name": "SNDK",
+"sector": ""
+},
+{
+"ticker": "SNPS",
+"name": "SNPS",
+"sector": ""
+},
+{
+"ticker": "SO",
+"name": "SO",
+"sector": ""
+},
+{
+"ticker": "SOLV",
+"name": "SOLV",
+"sector": ""
+},
+{
+"ticker": "SPCX",
+"name": "SPCX",
+"sector": ""
+},
+{
+"ticker": "SPG",
+"name": "SPG",
+"sector": ""
+},
+{
+"ticker": "SPGI",
+"name": "SPGI",
+"sector": ""
+},
+{
+"ticker": "SRE",
+"name": "SRE",
+"sector": ""
+},
+{
+"ticker": "STE",
+"name": "STE",
+"sector": ""
+},
+{
+"ticker": "STLD",
+"name": "STLD",
+"sector": ""
+},
+{
+"ticker": "STT",
+"name": "STT",
+"sector": ""
+},
+{
+"ticker": "STX",
+"name": "STX",
+"sector": ""
+},
+{
+"ticker": "STZ",
+"name": "STZ",
+"sector": ""
+},
+{
+"ticker": "SW",
+"name": "SW",
+"sector": ""
+},
+{
+"ticker": "SWK",
+"name": "SWK",
+"sector": ""
+},
+{
+"ticker": "SWKS",
+"name": "SWKS",
+"sector": ""
+},
+{
+"ticker": "SYF",
+"name": "SYF",
+"sector": ""
+},
+{
+"ticker": "SYK",
+"name": "SYK",
+"sector": ""
+},
+{
+"ticker": "SYY",
+"name": "SYY",
+"sector": ""
+},
+{
+"ticker": "T",
+"name": "T",
+"sector": ""
+},
+{
+"ticker": "TDG",
+"name": "TDG",
+"sector": ""
+},
+{
+"ticker": "TDY",
+"name": "TDY",
+"sector": ""
+},
+{
+"ticker": "TEL",
+"name": "TEL",
+"sector": ""
+},
+{
+"ticker": "TER",
+"name": "TER",
+"sector": ""
+},
+{
+"ticker": "TFC",
+"name": "TFC",
+"sector": ""
+},
+{
+"ticker": "TGT",
+"name": "TGT",
+"sector": ""
+},
+{
+"ticker": "TJX",
+"name": "TJX",
+"sector": ""
+},
+{
+"ticker": "TKO",
+"name": "TKO",
+"sector": ""
+},
+{
+"ticker": "TMO",
+"name": "TMO",
+"sector": ""
+},
+{
+"ticker": "TMUS",
+"name": "TMUS",
+"sector": ""
+},
+{
+"ticker": "TPL",
+"name": "TPL",
+"sector": ""
+},
+{
+"ticker": "TPR",
+"name": "TPR",
+"sector": ""
+},
+{
+"ticker": "TRGP",
+"name": "TRGP",
+"sector": ""
+},
+{
+"ticker": "TRI",
+"name": "TRI",
+"sector": ""
+},
+{
+"ticker": "TRMB",
+"name": "TRMB",
+"sector": ""
+},
+{
+"ticker": "TROW",
+"name": "TROW",
+"sector": ""
+},
+{
+"ticker": "TRV",
+"name": "TRV",
+"sector": ""
+},
+{
+"ticker": "TSCO",
+"name": "TSCO",
+"sector": ""
+},
+{
+"ticker": "TSLA",
+"name": "TSLA",
+"sector": ""
+},
+{
+"ticker": "TSN",
+"name": "TSN",
+"sector": ""
+},
+{
+"ticker": "TT",
+"name": "TT",
+"sector": ""
+},
+{
+"ticker": "TTWO",
+"name": "TTWO",
+"sector": ""
+},
+{
+"ticker": "TWLO",
+"name": "TWLO",
+"sector": ""
+},
+{
+"ticker": "TXN",
+"name": "TXN",
+"sector": ""
+},
+{
+"ticker": "TXT",
+"name": "TXT",
+"sector": ""
+},
+{
+"ticker": "TYL",
+"name": "TYL",
+"sector": ""
+},
+{
+"ticker": "UAL",
+"name": "UAL",
+"sector": ""
+},
+{
+"ticker": "UBER",
+"name": "UBER",
+"sector": ""
+},
+{
+"ticker": "UDR",
+"name": "UDR",
+"sector": ""
+},
+{
+"ticker": "UHS",
+"name": "UHS",
+"sector": ""
+},
+{
+"ticker": "ULTA",
+"name": "ULTA",
+"sector": ""
+},
+{
+"ticker": "UNH",
+"name": "UNH",
+"sector": ""
+},
+{
+"ticker": "UNP",
+"name": "UNP",
+"sector": ""
+},
+{
+"ticker": "UPS",
+"name": "UPS",
+"sector": ""
+},
+{
+"ticker": "URI",
+"name": "URI",
+"sector": ""
+},
+{
+"ticker": "USB",
+"name": "USB",
+"sector": ""
+},
+{
+"ticker": "V",
+"name": "V",
+"sector": ""
+},
+{
+"ticker": "VEEV",
+"name": "VEEV",
+"sector": ""
+},
+{
+"ticker": "VICI",
+"name": "VICI",
+"sector": ""
+},
+{
+"ticker": "VLO",
+"name": "VLO",
+"sector": ""
+},
+{
+"ticker": "VLTO",
+"name": "VLTO",
+"sector": ""
+},
+{
+"ticker": "VMC",
+"name": "VMC",
+"sector": ""
+},
+{
+"ticker": "VMRK",
+"name": "VMRK",
+"sector": ""
+},
+{
+"ticker": "VRSK",
+"name": "VRSK",
+"sector": ""
+},
+{
+"ticker": "VRSN",
+"name": "VRSN",
+"sector": ""
+},
+{
+"ticker": "VRT",
+"name": "VRT",
+"sector": ""
+},
+{
+"ticker": "VRTX",
+"name": "VRTX",
+"sector": ""
+},
+{
+"ticker": "VST",
+"name": "VST",
+"sector": ""
+},
+{
+"ticker": "VTR",
+"name": "VTR",
+"sector": ""
+},
+{
+"ticker": "VTRS",
+"name": "VTRS",
+"sector": ""
+},
+{
+"ticker": "VYLR",
+"name": "VYLR",
+"sector": ""
+},
+{
+"ticker": "VZ",
+"name": "VZ",
+"sector": ""
+},
+{
+"ticker": "WAB",
+"name": "WAB",
+"sector": ""
+},
+{
+"ticker": "WAT",
+"name": "WAT",
+"sector": ""
+},
+{
+"ticker": "WDAY",
+"name": "WDAY",
+"sector": ""
+},
+{
+"ticker": "WDC",
+"name": "WDC",
+"sector": ""
+},
+{
+"ticker": "WEC",
+"name": "WEC",
+"sector": ""
+},
+{
+"ticker": "WELL",
+"name": "WELL",
+"sector": ""
+},
+{
+"ticker": "WFC",
+"name": "WFC",
+"sector": ""
+},
+{
+"ticker": "WM",
+"name": "WM",
+"sector": ""
+},
+{
+"ticker": "WMB",
+"name": "WMB",
+"sector": ""
+},
+{
+"ticker": "WMT",
+"name": "WMT",
+"sector": ""
+},
+{
+"ticker": "WRB",
+"name": "WRB",
+"sector": ""
+},
+{
+"ticker": "WSM",
+"name": "WSM",
+"sector": ""
+},
+{
+"ticker": "WST",
+"name": "WST",
+"sector": ""
+},
+{
+"ticker": "WTW",
+"name": "WTW",
+"sector": ""
+},
+{
+"ticker": "WY",
+"name": "WY",
+"sector": ""
+},
+{
+"ticker": "WYNN",
+"name": "WYNN",
+"sector": ""
+},
+{
+"ticker": "XEL",
+"name": "XEL",
+"sector": ""
+},
+{
+"ticker": "XOM",
+"name": "XOM",
+"sector": ""
+},
+{
+"ticker": "XYL",
+"name": "XYL",
+"sector": ""
+},
+{
+"ticker": "XYZ",
+"name": "XYZ",
+"sector": ""
+},
+{
+"ticker": "YUM",
+"name": "YUM",
+"sector": ""
+},
+{
+"ticker": "ZBH",
+"name": "ZBH",
+"sector": ""
+},
+{
+"ticker": "ZBRA",
+"name": "ZBRA",
+"sector": ""
+},
+{
+"ticker": "ZTS",
+"name": "ZTS",
+"sector": ""
+}
+],
+"nasdaq100": [],
+"omxs30": [
+{
+"ticker": "ABB.ST",
+"name": "ABB.ST",
+"sector": ""
+},
+{
+"ticker": "ADDT-B.ST",
+"name": "ADDT-B.ST",
+"sector": ""
+},
+{
+"ticker": "ALFA.ST",
+"name": "ALFA.ST",
+"sector": ""
+},
+{
+"ticker": "ASSA-B.ST",
+"name": "ASSA-B.ST",
+"sector": ""
+},
+{
+"ticker": "ATCO-A.ST",
+"name": "ATCO-A.ST",
+"sector": ""
+},
+{
+"ticker": "AZN.ST",
+"name": "AZN.ST",
+"sector": ""
+},
+{
+"ticker": "BOL.ST",
+"name": "BOL.ST",
+"sector": ""
+},
+{
+"ticker": "EPI-A.ST",
+"name": "EPI-A.ST",
+"sector": ""
+},
+{
+"ticker": "EQT.ST",
+"name": "EQT.ST",
+"sector": ""
+},
+{
+"ticker": "ERIC-B.ST",
+"name": "ERIC-B.ST",
+"sector": ""
+},
+{
+"ticker": "ESSITY-B.ST",
+"name": "ESSITY-B.ST",
+"sector": ""
+},
+{
+"ticker": "EVO.ST",
+"name": "EVO.ST",
+"sector": ""
+},
+{
+"ticker": "HEXA-B.ST",
+"name": "HEXA-B.ST",
+"sector": ""
+},
+{
+"ticker": "HM-B.ST",
+"name": "HM-B.ST",
+"sector": ""
+},
+{
+"ticker": "INDU-C.ST",
+"name": "INDU-C.ST",
+"sector": ""
+},
+{
+"ticker": "INVE-B.ST",
+"name": "INVE-B.ST",
+"sector": ""
+},
+{
+"ticker": "LIFCO-B.ST",
+"name": "LIFCO-B.ST",
+"sector": ""
+},
+{
+"ticker": "NDA-SE.ST",
+"name": "NDA-SE.ST",
+"sector": ""
+},
+{
+"ticker": "NIBE-B.ST",
+"name": "NIBE-B.ST",
+"sector": ""
+},
+{
+"ticker": "SAAB-B.ST",
+"name": "SAAB-B.ST",
+"sector": ""
+},
+{
+"ticker": "SAND.ST",
+"name": "SAND.ST",
+"sector": ""
+},
+{
+"ticker": "SCA-B.ST",
+"name": "SCA-B.ST",
+"sector": ""
+},
+{
+"ticker": "SEB-A.ST",
+"name": "SEB-A.ST",
+"sector": ""
+},
+{
+"ticker": "SHB-A.ST",
+"name": "SHB-A.ST",
+"sector": ""
+},
+{
+"ticker": "SKA-B.ST",
+"name": "SKA-B.ST",
+"sector": ""
+},
+{
+"ticker": "SKF-B.ST",
+"name": "SKF-B.ST",
+"sector": ""
+},
+{
+"ticker": "SWED-A.ST",
+"name": "SWED-A.ST",
+"sector": ""
+},
+{
+"ticker": "TEL2-B.ST",
+"name": "TEL2-B.ST",
+"sector": ""
+},
+{
+"ticker": "TELIA.ST",
+"name": "TELIA.ST",
+"sector": ""
+},
+{
+"ticker": "VOLV-B.ST",
+"name": "VOLV-B.ST",
+"sector": ""
+}
+]
+}
+}

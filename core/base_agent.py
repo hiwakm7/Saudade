@@ -30,7 +30,7 @@ class Context:
             from data_sources.universe import Universe
             db = self.config.path("general.db_path")
             name = "universe_demo.json" if self.demo else "universe.json"
-            self._universe = Universe(self.config, db.parent / name, demo=self.demo)
+            self._universe = Universe(self.config, db.parent / name, demo=self.demo, store=self.store)
         return self._universe
 
     @property

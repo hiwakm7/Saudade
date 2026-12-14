@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 207 gröna) | `python -m pytest -q` |
+| Testa (ska ge 211 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -53,6 +53,9 @@ Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, mi
 - Agent 02 hämtar ForexFactorys veckoflöde (`data_sources/forexfactory.py`, `nfs.faireconomy.media`) högst en gång i timmen och sparar bara USD-händelser (tabellen `ff_calendar`). 429/403 → paus 2 h (`ff:spärrad_till`); kringgå aldrig pausen.
 - Terminalens kalender visar bara USA: KPI/NFP/FOMC (utfall från FRED, prognos från ForexFactory), övriga USD-händelser från ForexFactory och Mag7-rapporter. Rapporterna listar ForexFactorys HIGH-händelser under "Schemalagda händelser".
 - Flödet har inga utfall och inga nyheter. Nyheterna kommer som tidigare bara för Mag7, NQ/ES och marknadsflödet.
+
+## Aktieuniversumet
+- S&P 500, Nasdaq-100 och OMXS30 hämtas från Wikipedia (`en.wikipedia.org` måste vara tillåten). Listan sparas i databasen (kv `universe:data`) och följer med på data-state. Finns ingen sparad lista används reservlistan `data_sources/universe_snapshot.json`, så universumet blir aldrig tomt. Misslyckad hämtning syns i datafel och driftstatus.
 
 ## Yahoo 429 och gammal data
 - Vid första 429 från Yahoo spärras alla Yahoo-anrop (`yahoo:spärrad_till` i kv-tabellen, 30 min → dubblering till max 4 h). Kringgå aldrig spärren.

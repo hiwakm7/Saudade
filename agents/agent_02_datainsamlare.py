@@ -120,7 +120,14 @@ class Agent02Datainsamlare(BaseAgent):
 
     # ------------------------------------------------------------------ jobb
     def _job_universe(self) -> dict:
-        return self.ctx.universe.refresh(self.session)
+        res = self.ctx.universe.refresh(self.session)
+        for f in res.get("fel", []):                     # syns i datafel, driftstatus och SAMMANFATTNING
+            idx, _, msg = f.partition(": ")
+            self._err("universum", idx, RuntimeError(msg))
+        if res.get("kalla") == "reservlista":
+            self._err("universum", "lista", RuntimeError(
+                "Wikipedia kunde inte nås – reservlistan i repot används (lägg till en.wikipedia.org i Allowed domains)"))
+        return res
 
     def _job_daily_prices(self) -> dict:
         syms = self.ctx.universe.all_symbols()

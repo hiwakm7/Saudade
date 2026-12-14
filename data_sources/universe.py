@@ -2,7 +2,10 @@
 
 Indexlistorna hämtas automatiskt från Wikipedia och uppdateras regelbundet, eftersom bolag
 åker in och ut ur indexen. Om hämtningen misslyckas eller ser orimlig ut behålls den senast
-sparade listan (universe.json). I demoläge används en liten påhittad lista.
+sparade listan. Listan sparas både i universe.json och i databasen (kv "universe:data"), så att den
+följer med mellan molnkörningarna på data-state. Finns ingen sparad lista används reservlistan
+universe_snapshot.json i repot – universumet blir alltså aldrig tomt för att Wikipedia inte svarar.
+I demoläge används en liten påhittad lista.
 """
 from __future__ import annotations
 
@@ -62,11 +65,17 @@ def fetch_constituents(session: requests.Session, index: str) -> pd.DataFrame:
     raise ValueError(f"Hittade ingen rimlig bolagstabell för {index} ({lo}-{hi} rader)")
 
 
+SNAPSHOT = Path(__file__).with_name("universe_snapshot.json")
+KV_KEY = "universe:data"
+
+
 class Universe:
-    def __init__(self, config, cache_path: Path, demo: bool = False):
+    def __init__(self, config, cache_path: Path, demo: bool = False, store=None):
         self.cfg = config
         self.cache_path = Path(cache_path)
         self.demo = demo
+        self.store = store
+        self.source = "fil"
         self.instruments: dict[str, dict] = dict(config.get_path("universe.instruments", {}))
         self._data = self._load()
 
@@ -74,14 +83,33 @@ class Universe:
     def _load(self) -> dict:
         if self.cache_path.exists():
             try:
-                return json.loads(self.cache_path.read_text(encoding="utf-8"))
+                d = json.loads(self.cache_path.read_text(encoding="utf-8"))
+                if d.get("members"):
+                    return d
             except (OSError, json.JSONDecodeError):
-                log.warning("Kunde inte läsa %s – börjar om", self.cache_path)
+                log.warning("Kunde inte läsa %s – försöker databasen", self.cache_path)
+        if self.store is not None and not self.demo:
+            try:
+                d = self.store.kv_get(KV_KEY)
+                if d and d.get("members"):
+                    self.source = "databas"
+                    return d
+            except Exception:  # noqa: BLE001 – databasen kanske inte finns än
+                pass
+        if not self.demo and SNAPSHOT.exists():
+            try:
+                snap = json.loads(SNAPSHOT.read_text(encoding="utf-8"))
+                self.source = "reservlista"
+                return {"updated": None, "members": snap["members"], "reserv": snap.get("skapad")}
+            except (OSError, json.JSONDecodeError, KeyError):
+                log.warning("Reservlistan %s kunde inte läsas", SNAPSHOT)
         return {"updated": None, "members": {}}
 
     def _save(self) -> None:
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)
         self.cache_path.write_text(json.dumps(self._data, ensure_ascii=False, indent=1), encoding="utf-8")
+        if self.store is not None and not self.demo:
+            self.store.kv_set(KV_KEY, self._data)
 
     def _due(self) -> bool:
         upd = self._data.get("updated")
@@ -123,6 +151,7 @@ class Universe:
                 self._save()
         result["antal"] = {idx: len(self._data["members"].get(idx, [])) for idx in lists}
         result["senast_uppdaterad"] = self._data.get("updated")
+        result["kalla"] = "Wikipedia" if result["uppdaterad"] else self.source
         return result
 
     # ------------------------------------------------------------ uppslag

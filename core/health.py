@@ -72,6 +72,15 @@ def data_coverage(store, now: pd.Timestamp) -> dict:
     return out
 
 
+def _universe(ctx) -> dict:
+    try:
+        u = ctx.universe
+        return {"aktier": len(u.stocks()), "symboler_totalt": len(u.all_symbols()), "kalla": u.source,
+                "senast_uppdaterad": u._data.get("updated")}
+    except Exception as e:  # noqa: BLE001
+        return {"fel": type(e).__name__}
+
+
 def build_status(ctx, results, tillsyn: dict, datafel: dict, weekly, daily, export: dict) -> dict:
     now = pd.Timestamp.now(tz="UTC")
     sig = ctx.bus.latest("signal.proposal")
@@ -92,5 +101,6 @@ def build_status(ctx, results, tillsyn: dict, datafel: dict, weekly, daily, expo
         "terminal": {"kursserier": (export or {}).get("kursserier"), "storlek_mb": (export or {}).get("storlek_mb"),
                      "fel": bool((export or {}).get("fel"))},
         "strategier": per_strat,
+        "universum": _universe(ctx),
         "data": data_coverage(ctx.store, now),
     }
