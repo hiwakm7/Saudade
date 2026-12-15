@@ -185,11 +185,34 @@ Notiserna går till e-post (`EMAIL_TO` i `.env`). För push till mobilen install
 ## Köra i Claude Code i molnet (inget att installera)
 1. **Miljö** (claude.ai/code → miljöns inställningar):
    * *Setup script*: `pip install -r requirements.txt`
-   * *Network access*: **Limited**, kryssa i *Allow package managers* och lägg till under *Allowed domains*:
-     `query1.finance.yahoo.com, query2.finance.yahoo.com, finance.yahoo.com, fc.yahoo.com, feeds.finance.yahoo.com, fred.stlouisfed.org,
-     api.stlouisfed.org, api.riksbank.se, statistikdatabasen.scb.se, ec.europa.eu, www.sec.gov, data.sec.gov,
-     cdn.finra.org, marknadssok.fi.se, en.wikipedia.org, news.google.com, www.federalreserve.gov, ntfy.sh,
-     api.twelvedata.com, api.exchange.coinbase.com, nfs.faireconomy.media`
+   * *Network access*: **Custom**, kryssa i rutan som behåller standardlistan (paketinstallationer) och
+     skriv in en adress per rad under *Allowed domains*:
+     ```
+     query1.finance.yahoo.com
+     query2.finance.yahoo.com
+     finance.yahoo.com
+     fc.yahoo.com
+     guce.yahoo.com
+     consent.yahoo.com
+     feeds.finance.yahoo.com
+     fred.stlouisfed.org
+     api.stlouisfed.org
+     api.riksbank.se
+     statistikdatabasen.scb.se
+     ec.europa.eu
+     www.sec.gov
+     data.sec.gov
+     cdn.finra.org
+     marknadssok.fi.se
+     en.wikipedia.org
+     news.google.com
+     www.federalreserve.gov
+     ntfy.sh
+     api.twelvedata.com
+     api.exchange.coinbase.com
+     nfs.faireconomy.media
+     ```
+     Saknas en adress syns det i `driftstatus.json` (datafel med "403"/"CONNECT tunnel failed"/"ProxyError").
    * *Environment variables*: `SAUDADE_KOD` (kodlås – full behörighet, minst 10 tecken), valfritt `SAUDADE_KOD_RAPPORTER` (Översikt + veckorapporter) och `SAUDADE_KOD_OVERSIKT` (bara Översikt), `FRED_API_KEY`, `SEC_CONTACT_EMAIL`, `NTFY_TOPIC`, `TWELVEDATA_API_KEY` (gratis på twelvedata.com –
      reservkälla för QQQ/SPY när Yahoo svarar 429)
 2. Starta en session och skriv: *"Följ CLAUDE.md. Kör python -m pytest -q, python main.py kontroll och sedan python main.py cloud-run."*
