@@ -483,10 +483,10 @@ timezone       = "Europe/Stockholm"
 catch_up_hours = 24
 
 # Morgonanalys: gårdagens handel, natten, missade makro/nyheter (Mag7, NQ, ES) och vad vi kan förvänta i dag.
-# Skrivs vid första körningen efter klockslaget en vardag (senast före latest_hour) och skickas som notis.
+# Skrivs och skickas vid första körningen efter klockslaget en vardag (senast före latest_hour) och skickas som notis.
 [schedule.morning_report]
 enabled        = true
-hour           = 7
+hour           = 9            # skickas vid första körningen efter 09:00 (körningarna går :07 varje timme)
 minute         = 0
 latest_hour    = 15
 weekdays       = [0, 1, 2, 3, 4]

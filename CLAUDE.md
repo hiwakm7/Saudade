@@ -29,7 +29,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 1. Hämtar databasen från grenen `data-state` (`state/agents.db.gz.*`). Finns den inte laddas all historik ner (15–30 min första gången).
 2. Kör agenterna 02 → 03 → 05 → 01 → 04 → 00. Varje datajobb har eget intervall i `config/config.toml` ([data.refresh_minutes]).
 3. Kör agent 06 (veckorapport) om det är söndag efter 10:00 och den inte redan skickats.
-   Skriver morgonanalysen (`reports/morgon_ÅÅÅÅ-MM-DD.html`: gårdagens handel för NQ/ES/Mag7, natten, makro och nyheter sedan i går morse – måndag sedan fredag – och vad vi kan förvänta i dag) vid första körningen efter 07:00 på vardagar och skickar notis.
+   Skriver morgonanalysen (`reports/morgon_ÅÅÅÅ-MM-DD.html`: gårdagens handel för NQ/ES/Mag7, natten, makro och nyheter sedan i går morse – måndag sedan fredag – och vad vi kan förvänta i dag) vid första körningen efter 09:00 på vardagar (normalt 09:07) och skickar notis.
    Skriver dagsrapporten (`reports/dagsrapport_ÅÅÅÅ-MM-DD.html`) och skickar notis om det är vardag efter 22:00 och den inte redan skickats i dag; annars uppdateras bara dagsanalysen i terminalen.
    Dags- och veckorapporten skriver också `reports/analys_<dag|vecka>_ÅÅÅÅ-MM-DD.html` (omfattande analys) och `reports/sammanfattning_ÅÅÅÅ-MM-DD.html` (vecka/månad/kvartal); notisen bär sammanfattningens nyckelpunkter och länkar till båda.
 4. Bygger terminalen som en fristående fil och skickar notiser via ntfy.

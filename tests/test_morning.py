@@ -31,13 +31,13 @@ def demo_ctx(tmp_path_factory):
 def test_due_only_weekday_mornings_once(tmp_path):
     cfg, st = load_config(demo=True), Storage(tmp_path / "t.db")
     tue = lambda h, m=0: pd.Timestamp(f"2026-12-15 {h:02d}:{m:02d}", tz="Europe/Stockholm").tz_convert("UTC")  # noqa: E731
-    assert not morning_due(cfg, st, tue(6, 59))
-    assert morning_due(cfg, st, tue(8, 7))
+    assert not morning_due(cfg, st, tue(8, 59))
+    assert morning_due(cfg, st, tue(9, 7))
     assert not morning_due(cfg, st, tue(15, 30))                       # för sent för en morgonanalys
     assert not morning_due(cfg, st, pd.Timestamp("2026-12-19 09:00", tz="Europe/Stockholm"))   # lördag
     with st.conn() as c:
-        c.execute("INSERT OR REPLACE INTO jobs VALUES (?,?)", ("morgonrapport", tue(8, 8).isoformat()))
-    assert not morning_due(cfg, st, tue(9, 7))                         # redan skriven i dag
+        c.execute("INSERT OR REPLACE INTO jobs VALUES (?,?)", ("morgonrapport", tue(9, 8).isoformat()))
+    assert not morning_due(cfg, st, tue(10, 7))                         # redan skriven i dag
 
 
 def test_build_has_all_sections_and_no_broken_numbers(demo_ctx):
