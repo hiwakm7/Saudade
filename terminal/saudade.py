@@ -372,7 +372,7 @@ def calendar(store, tickers: list[str], now: pd.Timestamp | None = None, days_ba
     ev = store.get_events()
     ev = ev[(ev["ts"] >= lo) & (ev["ts"] <= hi)]
     reports = ev[ev["kind"].isin([f"RAPPORT {t}" for t in mag7])]
-    ev = ev[ev["kind"].map(lambda k: COUNTRY.get(k) == "USA")]          # bara USA-händelser
+    ev = ev[ev["kind"].map(lambda k: COUNTRY.get(k) == "USA").astype(bool)]   # bara USA-händelser (tom ram ok)
     fx = ff.load(store, lo, hi)
     data = {sid: _series(store, sid) for sid in ("CPIAUCSL", "PAYEMS", "DFEDTARU")}
     from analysis.event_study import reactions

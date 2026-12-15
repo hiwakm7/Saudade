@@ -23,8 +23,8 @@ import pandas as pd
 from analysis.indicators import rsi
 from analysis.market_data import is_rate, series_of
 
-TRADING_DAYS = {"vecka": 5, "manad": 21, "kvartal": 63}
-HORIZON_TXT = {"vecka": "kommande vecka", "manad": "kommande månad", "kvartal": "kommande kvartal"}
+TRADING_DAYS = {"dag": 1, "vecka": 5, "manad": 21, "kvartal": 63}
+HORIZON_TXT = {"dag": "dagen", "vecka": "kommande vecka", "manad": "kommande månad", "kvartal": "kommande kvartal"}
 SEASON_KEY = {"vecka": "vecka", "manad": "manad", "kvartal": "kvartal"}
 EQUITY = {"NQ=F", "ES=F", "^OMX", "QQQ", "SPY", "AAPL", "MSFT", "NVDA", "GOOGL", "AMZN", "META", "TSLA"}
 BUY, SELL, NEUTRAL = "KÖPLÄGE", "SÄLJLÄGE", "NEUTRALT"
@@ -229,6 +229,8 @@ def dollar_factor(store, sym: str) -> dict | None:
 
 def season_factor(store, sym: str, h: str) -> dict | None:
     from analysis.seasonality import MIN_N, seasonal_outlook
+    if h not in SEASON_KEY:                       # en enskild dag har ingen meningsfull säsong
+        return None
     so = seasonal_outlook(store, sym, SEASON_KEY[h])
     if not so or not so.get("n") or so.get("n", 0) < MIN_N:
         return None

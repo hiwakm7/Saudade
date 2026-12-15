@@ -99,3 +99,10 @@ def test_reports_list_high_impact_ff_events(store):
     ffl = [x for x in lines if x.startswith("Övriga viktiga USA-siffror")]
     assert ffl and "Kärn-PPI m/m (prognos 0.2%)" in ffl[0] and "Current Account" not in ffl[0]
     assert "KPI m/m" not in ffl[0]                                           # KPI står redan på egen rad
+
+
+def test_calendar_without_us_events_does_not_crash(store):
+    from terminal.saudade import calendar
+    store.upsert_events("RIKSBANKEN", [pd.Timestamp("2026-12-17 08:30", tz="UTC")], "test")
+    cal = calendar(store, ["NQ=F"], now=NOW, mag7=["NVDA"])
+    assert all(r["land"] == "USA" for r in cal["rader"])

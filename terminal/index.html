@@ -700,7 +700,7 @@ async function loadRapporter(){const [a,f,fa]=await Promise.all([get("/api/analy
       :sumFile?`<iframe class="rep" src="${reportUrl(sumFile)}" title="Sammanfattning"></iframe>`:`<div class="card empty">Ingen data ännu – sammanfattningen skrivs med dags- eller veckorapporten.</div>`}
   else $("rp-body").innerHTML=anaFile?`<p class="small"><a href="${reportUrl(anaFile)}" target="_blank" rel="noopener">Öppna i ny flik ↗</a></p><iframe class="rep" src="${reportUrl(anaFile)}" title="Omfattande analys"></iframe>`
       :`<div class="card empty">Ingen data ännu – den omfattande analysen skrivs med dags- eller veckorapporten.</div>`;
-  const lab=n=>n.startsWith("analys_vecka_")?"Veckoanalys":n.startsWith("analys_dag_")?"Dagsanalys":n.startsWith("sammanfattning_")?"Sammanfattning":n.startsWith("dagsrapport_")?"Dagsrapport":n.startsWith("veckorapport_")?"Veckorapport":"Rapport";
+  const lab=n=>n.startsWith("analys_vecka_")?"Veckoanalys":n.startsWith("analys_dag_")?"Dagsanalys":n.startsWith("sammanfattning_")?"Sammanfattning":n.startsWith("dagsrapport_")?"Dagsrapport":n.startsWith("morgon_")?"Morgonanalys":n.startsWith("veckorapport_")?"Veckorapport":"Rapport";
   const arch=files.filter(n=>/\d{4}-\d{2}-\d{2}/.test(n));
   $("rp-arch").innerHTML=arch.length?`<div class="tw scroll" style="max-height:340px"><table><tbody>`+arch.map(n=>`<tr><td class="num nw">${esc((n.match(/\d{4}-\d{2}-\d{2}/)||[""])[0])}</td><td>${lab(n)}</td><td><a href="${reportUrl(n)}" target="_blank" rel="noopener">Öppna</a></td></tr>`).join("")+"</tbody></table></div>"
     :`<div class="empty">Inga rapporter ännu.</div>`;

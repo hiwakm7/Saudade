@@ -5,6 +5,7 @@
     python main.py agent 05            # kör en enskild agent
     python main.py veckorapport        # bygg veckorapporten nu (skickar mejl om --skicka)
     python main.py dagsrapport         # bygg dagens marknadsanalys nu (skickar notis/mejl om --skicka)
+    python main.py morgonrapport       # morgonanalysen: gårdagen, natten, missade nyheter, dagen (--skicka = notis)
     python main.py testmejl            # kontrollera e-postinställningarna
     python main.py status              # visa agenternas hälsa
     python main.py kontroll            # testa alla API:er och inställningar
@@ -73,6 +74,7 @@ def main(argv=None) -> int:
     a = sub.add_parser("agent"); a.add_argument("id", choices=sorted(AGENTS))
     v = sub.add_parser("veckorapport"); v.add_argument("--skicka", action="store_true")
     dr = sub.add_parser("dagsrapport"); dr.add_argument("--skicka", action="store_true")
+    mr = sub.add_parser("morgonrapport"); mr.add_argument("--skicka", action="store_true")
     sub.add_parser("testmejl")
     sub.add_parser("status")
     sub.add_parser("kontroll")
@@ -136,6 +138,10 @@ def main(argv=None) -> int:
         if args.skicka:
             ctx.store.job_done("veckorapport")
         print(res)
+        return 0
+    if args.cmd == "morgonrapport":
+        from analysis.morning_report import write_morning_report
+        print(write_morning_report(ctx, send=args.skicka))
         return 0
     if args.cmd == "dagsrapport":
         from analysis.daily_report import write_daily_report
@@ -225,6 +231,7 @@ def cloud_run(ctx, state_info, push: bool = True) -> int:
         weekly = r.ok
         if r.ok:
             ctx.store.job_done("veckorapport")
+    morning = _morning_report(ctx)
     daily = _daily_report(ctx)
     site = PROJECT_ROOT / "site" / "index.html"
     try:
@@ -252,6 +259,7 @@ def cloud_run(ctx, state_info, push: bool = True) -> int:
         "agenter": {r.agent_id: ("OK" if r.ok else f"FEL: {r.error}") for r in results},
         "veckorapport": weekly,
         "dagsrapport": daily,
+        "morgonrapport": morning,
         "signaler": sig.payload.get("sammanfattning") if sig else None,
         "godkanda_senaste_2h": [m.payload.get("ticker") + " " + str(m.payload.get("slutligt_forslag"))
                                 for m in ctx.bus.recent("signal.approved", since=since)],
@@ -288,6 +296,15 @@ def _datafel_summary(ctx) -> dict:
             "reservkallor": {k: v["kalla"] for k, v in d["reservkallor"].items()},
             "gamla_utan_reserv": d["gamla"],
             "misslyckade": d["misslyckade"][:20], "antal_misslyckade": d["antal_misslyckade"]}
+
+
+def _morning_report(ctx):
+    """Morgonanalysen en gång per vardag (första körningen efter [schedule.morning_report])."""
+    from analysis.morning_report import morning_due, write_morning_report
+    try:
+        return write_morning_report(ctx, send=True) if morning_due(ctx.config, ctx.store) else None
+    except Exception as e:  # noqa: BLE001 – en rapport som fallerar ska inte stoppa sparningen
+        return {"fel": f"{type(e).__name__}: {e}"}
 
 
 def _daily_report(ctx):

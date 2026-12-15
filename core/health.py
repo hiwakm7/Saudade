@@ -72,6 +72,14 @@ def data_coverage(store, now: pd.Timestamp) -> dict:
     return out
 
 
+def _report_state(ctx) -> str | None:
+    try:
+        m = ctx.store.kv_get("rapport:morgon") or {}
+        return m.get("skapad")
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def _universe(ctx) -> dict:
     try:
         u = ctx.universe
@@ -98,6 +106,7 @@ def build_status(ctx, results, tillsyn: dict, datafel: dict, weekly, daily, expo
         "datafel": _clean(datafel or {}),
         "veckorapport": weekly if isinstance(weekly, (bool, type(None))) else "körd",
         "dagsrapport": None if daily is None else ("fel" if isinstance(daily, dict) and daily.get("fel") else "skriven"),
+        "morgonrapport": _report_state(ctx),
         "terminal": {"kursserier": (export or {}).get("kursserier"), "storlek_mb": (export or {}).get("storlek_mb"),
                      "fel": bool((export or {}).get("fel"))},
         "strategier": per_strat,
