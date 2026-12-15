@@ -570,20 +570,44 @@ ul{margin:4px 0;padding-left:20px}li{margin:3px 0}.saknas{color:var(--mut);font-
 .tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
 th{color:var(--mut);font-weight:600}td.up{color:var(--up)}td.dn{color:var(--dn)}
 .disc{margin:18px 0;padding:10px 14px;border-left:3px solid var(--acc);color:var(--mut);font-size:13px}
+.kort{background:linear-gradient(0deg,var(--panel),var(--panel));border-left:4px solid var(--acc);padding:4px 0 4px 4px}
+.kort ul{padding-left:18px}.kort li{font-size:15.5px;margin:6px 0;line-height:1.45}
+.lankar a{display:inline-block;margin:4px 8px 4px 0;padding:7px 12px;border:1px solid var(--acc);border-radius:8px;
+color:var(--acc);text-decoration:none;font-weight:600}
+td.up,td.dn{font-weight:600}tr:nth-child(even) td{background:rgba(127,127,127,.05)}
+th:first-child,td:first-child{position:sticky;left:0;background:var(--panel)}
+@media (max-width:640px){body{font-size:14.5px}.wrap{padding:8px}h1{font-size:19px}h2{font-size:16.5px}
+.ma-card{padding:10px 11px;margin:10px 0;border-radius:10px}table{font-size:13px}th,td{padding:5px 6px}}
 """
 
 
 def _cell(v) -> str:
     s = html.escape(str(v))
-    cls = ' class="up"' if s.startswith("+") else ' class="dn"' if s.startswith(MINUS) else ""
+    up = s.startswith(("+", "▲", "✓", "sidled ✓"))
+    dn = s.startswith((MINUS, "▼", "✗", "rörde sig ✗"))
+    cls = ' class="up"' if up else ' class="dn"' if dn else ""
     return f"<td{cls}>{s}</td>"
+
+
+def special_block(b: dict) -> str | None:
+    """Block som är gemensamma för alla rapporter: "kort" (sammanfattning överst), "lankar" (läs mer)."""
+    if b["typ"] == "kort":
+        return '<div class="kort"><ul>' + "".join(f"<li>{html.escape(p)}</li>" for p in b["punkter"]) + "</ul></div>"
+    if b["typ"] == "lankar":
+        return (f"<p>{html.escape(b.get('text', ''))}</p><div class=\"lankar\">"
+                + "".join(f'<a href="{html.escape(u)}">{html.escape(t)}</a>' for t, u in b["lankar"]) + "</div>")
+    return None
 
 
 def blocks_html(analysis: dict) -> str:
     out = []
     for sec in analysis.get("avsnitt", []):
-        out.append(f'<div class="ma-card"><h2>{html.escape(sec["rubrik"])}</h2>')
+        out.append(f'<div class="ma-card" id="{html.escape(sec.get("id", ""))}"><h2>{html.escape(sec["rubrik"])}</h2>')
         for b in sec.get("block", []):
+            sp = special_block(b)
+            if sp is not None:
+                out.append(sp)
+                continue
             if b.get("rubrik"):
                 out.append(f"<h3>{html.escape(b['rubrik'])}</h3>")
             if b.get("saknas"):

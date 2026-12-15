@@ -87,9 +87,15 @@ def test_notify_text_under_limit(demo_ctx):
 def test_write_daily_report(demo_ctx):
     res = write_daily_report(demo_ctx, send=False)
     html = open(res["fil"], encoding="utf-8").read()
-    for r in RUBRIKER:
-        assert r in html
+    # fokus först (NQ, ES, guld, silver, Mag7), sedan övrigt och var man läser mer
+    order = ["Kort sagt", "Fokus: NQ, ES, guld, silver och Mag7", "Övrigt i marknaden", "Vill du läsa mer?"]
+    pos = [html.find(r) for r in order]
+    assert all(p >= 0 for p in pos) and pos == sorted(pos)
+    assert "Vad rörde marknaden" in html and "analys_dag_" in html
+    assert not re.search(r"\b(nan|NaN|inf|None)\b", re.sub(r"<[^>]+>", " ", html))
     assert DISCLAIMER in html
+    full = open(res["analys"], encoding="utf-8").read()
+    assert "Marknaden i stort" in full and "Så agerar vi" in full
     assert res["url"].endswith(".html") and "/reports/dagsrapport_" in res["url"]
     assert demo_ctx.store.kv_get("analys:dag")["period"] == "dag"
 

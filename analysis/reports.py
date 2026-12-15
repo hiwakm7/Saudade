@@ -29,7 +29,7 @@ from analysis.expected_range import LABEL as RANGE_LABEL
 from analysis.expected_range import expected_ranges
 from analysis.history_stats import history_stats
 from analysis.market_data import focus_list, is_rate, returns, series_of
-from analysis.market_story import (DISCLAIMER, EVENT_NAMES, MAG7, MINUS, REPORT_CSS, _cell, _list, _local, _ok,
+from analysis.market_story import (special_block, DISCLAIMER, EVENT_NAMES, MAG7, MINUS, REPORT_CSS, _cell, _list, _local, _ok,
                                    _section_act, _section_ahead, _section_moved, _section_relevant, _signals,
                                    _table, _text, _when, build_market_analysis, fnum, fpct, s1_levels)
 from analysis.price_action import _ohlc, _period_hl, position, price_action, strategy_view
@@ -394,8 +394,8 @@ def summary_notify_lines(summary: dict, urls: dict, limit: int = 3500) -> list[s
 def _img(path: str | None, rubrik: str, alt: str) -> dict | None:
     if not path or not Path(path).exists():
         return None
-    b64 = base64.b64encode(Path(path).read_bytes()).decode("ascii")
-    return {"typ": "bild", "rubrik": rubrik, "alt": alt, "data": f"data:image/png;base64,{b64}"}
+    from analysis.charts import png_data_uri
+    return {"typ": "bild", "rubrik": rubrik, "alt": alt, "data": png_data_uri(path)}
 
 
 def _chart(tmp: Path, key: str, rubrik: str, fn) -> dict | None:
@@ -426,6 +426,7 @@ def build_comprehensive(ctx, period: str = "dag", now: pd.Timestamp | None = Non
         lage = (g.get("lage") or {}).get("vecka")
         avsnitt = [
             *([bias_section(lage, "vecka")] if lage else []),
+            *(forecast_sections(store, lage, now) if period == "vecka" else []),
             {"id": "marknaden", "rubrik": "Marknaden i stort",
              "block": sec["rorde"]["block"] + sec["framat"]["block"]},
             _sec_price_action(g, store, cfg, tmp),
@@ -772,11 +773,45 @@ EXTRA_CSS = (".toc{columns:2;font-size:14px}.toc a{color:var(--acc);text-decorat
              "@media print{.ma-card{break-inside:avoid}}")
 
 
+def forecast_sections(store, lage: list[dict] | None, now: pd.Timestamp) -> list[dict]:
+    """Veckans prognos mot utfall (förra veckans läge), träffsäkerheten för dags- och veckoprognoserna
+    och prisdelen bakåt i tiden (räknas om högst en gång i veckan). Sparar veckans nya läge."""
+    from analysis import forecast_check as fc
+    out = []
+    try:
+        day = fc.trade_day(now)
+        prev = fc.previous_day(store, "vecka", day)
+        ps = fc.section(store, "vecka", prev, "Förra veckans prognos mot utfall", now)
+        if ps:
+            out.append(ps)
+        pd_ = fc.section(store, "dag", None, "Dagsprognoserna (morgonanalysen) över tid", now)
+        if pd_:
+            out.append(pd_)
+        hc = store.kv_get("prognos:historik") or {}
+        if not hc.get("skapad") or pd.Timestamp(hc["skapad"]) < now - pd.Timedelta(days=6):
+            hc = {"skapad": now.isoformat(), "dag": fc.historical_check(store, h="dag"),
+                  "vecka": fc.historical_check(store, h="vecka")}
+            store.kv_set("prognos:historik", hc)
+        for h, lbl in (("dag", "dagen"), ("vecka", "veckan")):
+            if hc.get(h, {}).get("per_instrument"):
+                sec = fc.historical_section(hc[h])
+                out.append({**sec, "id": f"prognos_historik_{h}", "rubrik": f"{sec['rubrik']} – {lbl}"})
+        if lage:
+            fc.record(store, [r for r in lage if r.get("ticker") in set(fc.FOCUS)], "vecka", now)
+    except Exception as e:  # noqa: BLE001 – uppföljningen får inte stoppa rapporten
+        log.warning("Prognos mot utfall (vecka) misslyckades: %s", e)
+    return out
+
+
 def _blocks_html(sections: list[dict]) -> str:
     out = []
     for sec in sections:
         out.append(f'<div class="ma-card" id="{html.escape(sec["id"])}"><h2>{html.escape(sec["rubrik"])}</h2>')
         for b in sec.get("block", []):
+            sp = special_block(b)
+            if sp is not None:
+                out.append(sp)
+                continue
             if b["typ"] == "bild":
                 out.append(f'<figure><img src="{b["data"]}" alt="{html.escape(b.get("alt", ""))}">'
                            f'<figcaption>{html.escape(b.get("rubrik", ""))}</figcaption></figure>')

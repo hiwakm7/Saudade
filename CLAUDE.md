@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 217 gröna) | `python -m pytest -q` |
+| Testa (ska ge 222 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -36,6 +36,11 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 5. Sparar databas + `index.html` + `reports/` som EN commit på `data-state` (force-push). Pusha aldrig data till main.
 Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, misslyckade symboler). Exitkod 1 = någon agent eller sparningen fallerade; läs då `logs/agents.log`.
 `cloud-run` vägrar köra (exitkod 1) med `--demo` eller om databasen innehåller rader med källan DEMO.
+
+## Rapporterna och prognos mot utfall
+- Morgonanalysen och dagsrapporten börjar med "Kort sagt", sedan fokus: NQ, ES, guld (GC), silver (SI) och Mag7, därefter övrigt och sist "Vill du läsa mer?" med länkar (omfattande analys, sammanfattning, terminalen).
+- `analysis/forecast_check.py`: morgonanalysen sparar dagens köp-/säljläge (kv `prognos:dag:<datum>`), söndagens rapport veckans (`prognos:vecka:<datum>`). Utfallet räknas mot stängningen och jämförs alltid med "alltid köp". Neutralt räknas inte som träff. Prisdelen spelas upp bakåt i tiden en gång i veckan (`prognos:historik`).
+- Läget är en sammanvägning, inte en strategi. Ändra inte vikterna för att få bättre träffsäkerhet utan att användaren ber om det.
 
 ## Tillsyn av agenterna (agent 00)
 - cloud-run kör varje agent med tidsgräns (`[ops.timeout_seconds]`) – en agent som hänger sig eller loopar stoppas och markeras FEL. Vid annat fel görs ett nytt försök.

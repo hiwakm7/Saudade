@@ -60,7 +60,9 @@ class Agent06Veckorapport(BaseAgent):
         rep = write_reports(self.ctx, "vecka")          # omfattande analys + sammanfattning (+ köp-/säljläge)
         lage = rep["_summary"].get("_lage") or []
         # först: tydligt köp-/säljläge per instrument med möjliga utfall och de nivåer vi bevakar
-        intro = (lage_html(lage) if lage else "") + intro_html(story) + self._intro_html(weekly)
+        prog = [x for x in rep["_full"]["avsnitt"] if str(x.get("id", "")).startswith("prognos")]
+        intro = ((lage_html(lage) if lage else "") + (blocks_html({"avsnitt": prog}) if prog else "")
+                 + intro_html(story) + self._intro_html(weekly))
 
         cid_map: dict = {}
         mail_html = render_html(title, sections, embed_images=False, cid_map=cid_map, intro=intro)

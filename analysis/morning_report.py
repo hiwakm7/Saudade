@@ -1,7 +1,9 @@
 """Morgonanalys (vardagar, första körningen efter [schedule.morning_report], normalt 07:00 svensk tid).
 
 Avsnitt:
-  1. Gårdagen på börsen – NQ, ES, Mag7 och marknadsmåtten: förändring, dagsspann, stängningens läge i
+  0. Kort sagt och gårdagens prognos mot utfall (analysis/forecast_check.py) – dagens läge sparas och
+     utvärderas i nästa morgonanalys.
+  1. Gårdagen på börsen – NQ, ES, guld, silver, Mag7 och marknadsmåtten: förändring, dagsspann, stängningens läge i
      spannet, volym mot 20-dagarssnitt, bredd i S&P 500.
   2. Över natten – terminernas rörelse från gårdagens stängning till senaste 5m-stapeln.
   3. Makro sedan i går morse – publicerade USA-händelser (utfall från FRED där det finns, prognos och
@@ -30,8 +32,9 @@ JOB = "morgonrapport"
 TZ = "Europe/Stockholm"
 NY = "America/New_York"
 MAG7 = ["AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "TSLA"]
-FUT = ["NQ=F", "ES=F"]
-MARKET = [("^VIX", "VIX"), ("DX-Y.NYB", "Dollarindex"), ("GC=F", "Guld"), ("CL=F", "Olja (WTI)"), ("BTC-USD", "Bitcoin")]
+FUT = ["NQ=F", "ES=F", "GC=F", "SI=F"]          # terminerna i fokus (NQ, ES, guld, silver)
+INDEX_FUT = ["NQ=F", "ES=F"]
+MARKET = [("^VIX", "VIX"), ("DX-Y.NYB", "Dollarindex"), ("CL=F", "Olja (WTI)"), ("BTC-USD", "Bitcoin")]
 IMPACT_ORDER = {"high": 0, "mid": 1, "low": 2}
 IMPACT_SV = {"high": "hög", "mid": "medel", "low": "låg"}
 DAYS_SV = ["mån", "tis", "ons", "tor", "fre", "lör", "sön"]
@@ -106,11 +109,26 @@ def yesterday_rows(store, universe, syms: list[str], today_ny: pd.Timestamp) -> 
     return out
 
 
+SHORT_NAMES = {"NQ=F": "NQ", "ES=F": "ES", "GC=F": "Guld (GC)", "SI=F": "Silver (SI)"}
+COLS = ["Instrument", "Stängning", "Förändring", "Spann", "Stängde", "Volym mot snitt"]
+
+
 def _fmt_row(x: dict) -> list[str]:
     pos = x["lage_i_spann"]
     place = "–" if np.isnan(pos) else ("nära högsta" if pos >= 0.8 else "nära lägsta" if pos <= 0.2 else "mitt i spannet")
     vol = "–" if np.isnan(x["volym_mot_snitt"]) else f"{sv(x['volym_mot_snitt'], 1)}×"
-    return [x["namn"], str(x["datum"]), sv(x["stang"]), svp(x["forandring"]), svp(x["spann"], sign=False), place, vol]
+    name = SHORT_NAMES.get(x["ticker"]) or (x["ticker"] if x["ticker"] in MAG7 else x["namn"])
+    return [name, sv(x["stang"]), svp(x["forandring"]), svp(x["spann"], sign=False), place, vol]
+
+
+def short(ticker: str) -> str:
+    return SHORT_NAMES.get(ticker, ticker)
+
+
+def day_label(rows: list[dict]) -> str:
+    """Handelsdagen i rubriken (en gång) i stället för en kolumn per rad."""
+    days = sorted({str(x["datum"]) for x in rows})
+    return "" if not days else f" · {days[-1]}" if len(days) == 1 else f" · {days[0]} – {days[-1]}"
 
 
 def breadth(store, universe, today_ny: pd.Timestamp) -> dict | None:
@@ -149,7 +167,7 @@ def overnight(store, syms: list[str], now: pd.Timestamp, today_ny: pd.Timestamp)
         if not ref or abs(last / ref - 1) > 0.25:      # dags- och 5m-data stämmer inte överens → visa inte
             continue
         age = (now - since.index[-1]).total_seconds() / 60
-        rows.append([s, sv(ref), sv(last), svp(last / ref - 1), sv(since["high"].max()), sv(since["low"].min()),
+        rows.append([short(s), sv(ref), sv(last), svp(last / ref - 1), sv(since["high"].max()), sv(since["low"].min()),
                      f"{int(age)} min" if age < 120 else f"{age / 60:.0f} h"])
     return rows
 
@@ -174,11 +192,11 @@ def build_morning(ctx, now: pd.Timestamp | None = None) -> dict:
     for x in mk:
         x["namn"] = names.get(x["ticker"], x["namn"])
     br = breadth(store, universe, today_ny)
-    cols = ["Instrument", "Dag", "Stängning", "Förändring", "Dagsspann", "Stängde", "Volym mot snitt"]
-    blocks = [_table(cols, [_fmt_row(x) for x in fut], "NQ och ES")]
+    cols = COLS
+    blocks = [_table(cols, [_fmt_row(x) for x in fut], "Terminerna: NQ, ES, guld och silver" + day_label(fut))]
     m7s = sorted(m7, key=lambda x: -x["forandring"])
-    blocks.append(_table(cols, [_fmt_row(x) for x in m7s], "Mag7 (bäst först)"))
-    blocks.append(_table(cols, [_fmt_row(x) for x in mk], "Marknadsmått"))
+    blocks.append(_table(cols, [_fmt_row(x) for x in m7s], "Mag7, bäst först" + day_label(m7s)))
+    blocks.append(_table(cols, [_fmt_row(x) for x in mk], "Marknadsmått" + day_label(mk)))
     pts = []
     if fut:
         pts.append("Terminerna: " + ", ".join(f"{x['ticker'].replace('=F', '')} {svp(x['forandring'])}" for x in fut))
@@ -187,12 +205,11 @@ def build_morning(ctx, now: pd.Timestamp | None = None) -> dict:
                    f"{svp(m7s[-1]['forandring'])}; {sum(x['forandring'] > 0 for x in m7s)} av {len(m7s)} steg")
     if br:
         pts.append(f"Bredd i USA-universumet: {br['upp']} upp, {br['ned']} ned ({svp(br['andel_upp'], 0, sign=False)} steg)")
-    blocks.insert(0, _list(pts, "I korthet"))
     notis += pts[:3]
     sections.append({"id": "gardagen", "rubrik": "Gårdagen på börsen", "block": blocks})
 
     # 2 – över natten
-    on = overnight(store, FUT + ["GC=F", "CL=F", "BTC-USD"], now, today_ny)
+    on = overnight(store, FUT + ["CL=F", "BTC-USD"], now, today_ny)
     sections.append({"id": "natten", "rubrik": "Över natten", "block": [_table(
         ["Instrument", "Stängning i går", "Senast", "Sedan stängning", "Högsta i natt", "Lägsta i natt", "Data ålder"],
         on, "Från gårdagens stängning (16:00 New York) till senaste 5m-stapeln",
@@ -200,7 +217,7 @@ def build_morning(ctx, now: pd.Timestamp | None = None) -> dict:
 
     # 3 + 5 – kalendern (utfall/prognos) och reaktion
     from terminal.saudade import calendar
-    cal = calendar(store, FUT, now=now, days_back=2, days_ahead=2, mag7=mag7)
+    cal = calendar(store, INDEX_FUT, now=now, days_back=2, days_ahead=2, mag7=mag7)
     start_s = since.timestamp()
     end_today = (now.tz_convert(TZ).normalize() + pd.Timedelta(days=1)).timestamp()
 
@@ -242,11 +259,11 @@ def build_morning(ctx, now: pd.Timestamp | None = None) -> dict:
         title = str(n.title)
         if n.source and title.endswith(f" - {n.source}"):
             title = title[: -len(f" - {n.source}")]
-        news.append([_hm(n.published), "Marknad" if n.ticker == "MARKNAD" else n.ticker,
+        news.append([_hm(n.published), "Marknad" if n.ticker == "MARKNAD" else short(n.ticker),
                      IMPACT_SV.get(str(n.impact), "–"), str(n.kategori or "–"), title[:160], str(n.source or "–")])
     sections.append({"id": "nyheter", "rubrik": f"Nyheter vi kan ha missat (senaste {back} h)", "block": [
-        _table(["Tid", "Gäller", "Vikt", "Kategori", "Rubrik", "Källa"], news[:25],
-               saknas=f"Inga nya rubriker för Mag7, NQ, ES eller marknaden de senaste {back} timmarna.")]})
+        _list([f"{x[0]} · {x[1]} · vikt {x[2]}: {x[4]} ({x[5]})" for x in news[:12]],
+              saknas=f"Inga nya rubriker för Mag7, NQ, ES eller marknaden de senaste {back} timmarna.")]})
     hi = [x for x in news if x[2] == "hög"][:3]
     notis += [f"Nyhet ({x[1]}): {x[4][:90]}" for x in hi]
 
@@ -263,15 +280,14 @@ def build_morning(ctx, now: pd.Timestamp | None = None) -> dict:
     lr = []
     for r in res:
         if r.get("saknas"):
-            lr.append([r["namn"], "saknas", "", "", ""])
+            lr.append([short(r["ticker"]), "saknas", "", ""])
             continue
-        top = sorted([f for f in r["faktorer"] if f["poang"]], key=lambda f: -abs(f["poang"]))[:2]
         nv = r.get("nivaer", [])
         pick = [x for x in (next((l for l in nv if l["sida"] == "ovanför"), None),
                             next((l for l in nv if l["sida"] == "under"), None)) if x]
-        lv = "; ".join(f"{l['namn']} {sv(l['pris'])} ({l['sida']})" for l in pick) or "–"
-        lr.append([r["namn"], short_label(r), r["sakerhet"], " · ".join(f["namn"] for f in top) or "–", lv])
-    blocks.append(_table(["Instrument", "Läge i dag", "Säkerhet", "Starkast vägande", "Bevakade nivåer"], lr,
+        lv = " / ".join(f"{'↑' if l['sida'] == 'ovanför' else '↓'} {sv(l['pris'])}" for l in pick) or "–"
+        lr.append([short(r["ticker"]), short_label(r), r["sakerhet"], lv])
+    blocks.append(_table(["Instrument", "Läge i dag", "Säkerhet", "Bevakade nivåer"], lr,
                          "Köp- eller säljläge för dagen"))
     for r in res[:2]:
         if not r.get("saknas"):
@@ -280,14 +296,39 @@ def build_morning(ctx, now: pd.Timestamp | None = None) -> dict:
     act = []
     for s in (rev.payload.get("signalgranskning", []) if rev else []):
         if s.get("ticker") in set(FUT + list(mag7)) and s.get("status") in ("NY SIGNAL", "BEVAKA"):
-            act.append([s.get("namn") or s["ticker"], STRAT.get(s.get("strategi"), s.get("strategi", "–")), s.get("tidsram", "–"), s.get("status", "–"),
+            act.append([short(s["ticker"]), STRAT.get(s.get("strategi"), s.get("strategi", "–")), s.get("tidsram", "–"), s.get("status", "–"),
                         s.get("slutligt_forslag") or s.get("action", "–")])
-    blocks.append(_table(["Instrument", "Strategi", "Tidsram", "Status", "Riskmanagerns förslag"], act[:15],
+    blocks.append(_table(["Instrument", "Strategi", "Tidsram", "Status", "Riskmanagerns förslag"], act[:12],
                          "Strategiernas signaler att bevaka", saknas="Inga nya signaler eller upplägg att bevaka just nu."))
     blocks.append(_text("Historisk rörelse = genomsnittlig absolut rörelse samma dag vid tidigare publiceringar (n anges). "
                         "Läget bygger på trend, momentum, strategierna, likviditet, VIX, bredd, insyn, dollarn, säsong "
                         "och historiska analoger – inte en prognos."))
     sections.append({"id": "idag", "rubrik": "Vad kan vi förvänta i dag", "block": blocks})
+
+    # 0 – prognos mot utfall: gårdagens läge utvärderas, dagens sparas (utvärderas i nästa morgonanalys)
+    from analysis import forecast_check as fc
+    day = fc.trade_day(now)
+    prev = fc.previous_day(store, "dag", day)
+    head = []
+    try:
+        ps = fc.section(store, "dag", prev, ("Fredagens" if back == 72 else "Gårdagens") + " prognos mot utfall", now)
+        if ps:
+            head.append(ps)
+            e = fc.evaluate(store, "dag", prev, now) if prev else None
+            if e:
+                notis.insert(0, "Prognos mot utfall: " + fc.summary_line(e))
+        fc.record(store, [r for r in res if r["ticker"] in set(FUT + list(mag7))], "dag", now)
+    except Exception as e:  # noqa: BLE001 – uppföljningen får inte stoppa morgonanalysen
+        log.warning("Prognos mot utfall misslyckades: %s", e)
+    kort = {"id": "kort", "rubrik": "Kort sagt", "block": [{"typ": "kort", "punkter": notis[:7]}]}
+    base = (cfg.get_path("report.public_url", "") or "").rstrip("/")
+    last = store.kv_get("rapport:filer") or {}
+    more = {"id": "mer", "rubrik": "Vill du läsa mer?", "block": [{"typ": "lankar", "text":
+            "Mer om nivåerna, strategierna, säsong och historik finns här:", "lankar": [
+                *([["Terminalen (kräver kod)", base + "/"]] if base else []),
+                *([["Senaste omfattande analysen", (base + "/reports/" if base else "") + last["analys"]]]
+                  if last.get("analys") else [])]}]}
+    sections = [kort, *head, *sections, more]
 
     loc = loc_now
     day_txt = ["måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag", "söndag"][loc.weekday()]
@@ -302,7 +343,7 @@ def write_morning_report(ctx, send: bool = False, now: pd.Timestamp | None = Non
     day = _local(pd.Timestamp(a["skapad"])).strftime("%Y-%m-%d")
     ctx.reports_dir.mkdir(parents=True, exist_ok=True)
     path = ctx.reports_dir / f"morgon_{day}.html"
-    path.write_text(render_html(a, toc=True), encoding="utf-8")
+    path.write_text(render_html(a, toc=False), encoding="utf-8")
     ctx.store.kv_set("rapport:morgon", {"fil": path.name, "skapad": a["skapad"]})
     url = report_url(ctx.config, path.name)
     res = {"fil": str(path), "url": url, "skickad": False, "punkter": len(a["notis"])}

@@ -342,7 +342,8 @@ def _img(path: str, embed: bool, cid_map: dict | None = None) -> str:
         cid_map[cid] = p
         return f'<img src="cid:{cid}" alt="{html.escape(p.stem)}">'
     if embed and p.exists():
-        return f'<img src="data:image/png;base64,{base64.b64encode(p.read_bytes()).decode()}" alt="{html.escape(p.stem)}">'
+        from analysis.charts import png_data_uri
+        return f'<img src="{png_data_uri(p)}" alt="{html.escape(p.stem)}">'
     return f'<img src="diagram/{p.name}" alt="{html.escape(p.stem)}">'
 
 

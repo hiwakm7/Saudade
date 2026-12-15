@@ -192,3 +192,22 @@ def distribution_chart(values: pd.Series, current: float | None, title: str, pat
     ax.set_xlabel("bp" if rate else "%")
     ax.set_title(title)
     return _save(fig, path)
+
+
+def png_data_uri(path) -> str:
+    """Diagrammet som data-URI, komprimerat till en palett (diagrammen har få färger) – ofta en
+    fjärdedel av storleken, utan synlig skillnad. Faller tillbaka på originalfilen om det inte går."""
+    import base64
+    import io
+    from pathlib import Path as _P
+    raw = _P(path).read_bytes()
+    try:
+        from PIL import Image
+        im = Image.open(io.BytesIO(raw)).convert("RGB").quantize(colors=128, method=Image.Quantize.FASTOCTREE)
+        buf = io.BytesIO()
+        im.save(buf, format="PNG")
+        if buf.tell() < len(raw):
+            raw = buf.getvalue()
+    except Exception:  # noqa: BLE001 – Pillow saknas eller bilden kan inte läsas: originalet duger
+        pass
+    return "data:image/png;base64," + base64.b64encode(raw).decode("ascii")

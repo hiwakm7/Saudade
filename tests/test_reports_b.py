@@ -60,7 +60,10 @@ def _strip_img(h: str) -> str:
 @pytest.mark.parametrize("period", ["dag", "vecka"])
 def test_comprehensive_has_all_sections_in_order_without_nan(demo_ctx, base, period):
     a = build_comprehensive(demo_ctx, period, base=base)
-    assert [s["rubrik"] for s in a["avsnitt"]] == OMFATTANDE
+    # veckan har dessutom prognos mot utfall (förra veckans läge, dagsprognoserna, prisdelen bakåt i tiden)
+    assert [s["rubrik"] for s in a["avsnitt"] if not s["id"].startswith("prognos")] == OMFATTANDE
+    if period == "vecka":
+        assert any(s["id"].startswith("prognos_historik") for s in a["avsnitt"])
     assert all(s["block"] for s in a["avsnitt"])
     assert not NAN.search(_text_of(a))
     imgs = [b for s in a["avsnitt"] for b in s["block"] if b["typ"] == "bild"]

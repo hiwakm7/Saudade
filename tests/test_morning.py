@@ -43,7 +43,9 @@ def test_due_only_weekday_mornings_once(tmp_path):
 def test_build_has_all_sections_and_no_broken_numbers(demo_ctx):
     a = build_morning(demo_ctx)
     ids = [s["id"] for s in a["avsnitt"]]
-    assert ids == ["gardagen", "natten", "makro", "nyheter", "idag"]
+    assert ids[0] == "kort" and ids[-1] == "mer"
+    assert [i for i in ids if i in ("gardagen", "natten", "makro", "nyheter", "idag")] == \
+        ["gardagen", "natten", "makro", "nyheter", "idag"]
     from analysis.reports import render_html
     html = render_html(a)
     assert not NAN.search(re.sub(r"<[^>]+>", " ", html))
