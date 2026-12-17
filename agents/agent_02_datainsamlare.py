@@ -361,19 +361,32 @@ class Agent02Datainsamlare(BaseAgent):
             last = self.store.kv_get(key)
             if last and pd.Timestamp.now(tz="UTC") - pd.Timestamp(last) < pd.Timedelta(days=7):
                 continue
+            # källa 1: SEC EDGAR (8-K punkt 2.02, med klockslag) – kräver bara sec.gov, som fundamenta.
+            # Källa 2 (reserv): yfinance get_earnings_dates (kräver finance.yahoo.com).
+            past, src, errs = [], "", []
+            now_utc = pd.Timestamp.now(tz="UTC")
             try:
-                past = [d for d in self._y("events", f"RAPPORTHISTORIK {t}", market.fetch_earnings_history, t)
-                        if d < pd.Timestamp.now(tz="UTC")]
-                if past:
-                    with self.store.conn() as c:     # passerade uppskattningar utan klockslag ersätts av utfallet
-                        c.execute("DELETE FROM events WHERE kind=? AND ts<? AND source LIKE 'yfinance (datum%'",
-                                  (f"RAPPORT {t}", pd.Timestamp.now(tz="UTC").strftime("%Y-%m-%dT%H:%M:%SZ")))
-                    self.store.upsert_events(f"RAPPORT {t}", past, "yfinance get_earnings_dates")
-                self.store.kv_set(key, pd.Timestamp.now(tz="UTC").isoformat())
-            except YahooBlocked:
-                continue
+                past = [d for d in market.fetch_earnings_history_sec(self.session, t) if d < now_utc]
+                src = "SEC 8-K 2.02"
             except Exception as e:  # noqa: BLE001
-                self._err("kalender", f"RAPPORTHISTORIK {t}", e)
+                errs.append(f"SEC: {e}")
+            if not past:
+                try:
+                    past = [d for d in self._y("events", f"RAPPORTHISTORIK {t}", market.fetch_earnings_history, t)
+                            if d < now_utc]
+                    src = "yfinance get_earnings_dates"
+                except YahooBlocked:
+                    pass
+                except Exception as e:  # noqa: BLE001
+                    errs.append(f"Yahoo: {e}")
+            if past:
+                with self.store.conn() as c:     # passerade uppskattningar utan klockslag ersätts av utfallet
+                    c.execute("DELETE FROM events WHERE kind=? AND ts<? AND source LIKE 'yfinance (datum%'",
+                              (f"RAPPORT {t}", now_utc.strftime("%Y-%m-%dT%H:%M:%SZ")))
+                self.store.upsert_events(f"RAPPORT {t}", past, src)
+                self.store.kv_set(key, now_utc.isoformat())
+            elif errs:
+                self._err("kalender", f"RAPPORTHISTORIK {t}", RuntimeError("; ".join(errs)))
         return out
 
     def _job_fundamentals(self) -> dict:

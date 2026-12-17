@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 222 gröna) | `python -m pytest -q` |
+| Testa (ska ge 223 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -60,6 +60,9 @@ Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, mi
 - Agent 02 hämtar ForexFactorys veckoflöde (`data_sources/forexfactory.py`, `nfs.faireconomy.media`) högst en gång i timmen och sparar bara USD-händelser (tabellen `ff_calendar`). 429/403 → paus 2 h (`ff:spärrad_till`); kringgå aldrig pausen.
 - Terminalens kalender visar bara USA: KPI/NFP/FOMC (utfall från FRED, prognos från ForexFactory), övriga USD-händelser från ForexFactory och Mag7-rapporter. Rapporterna listar ForexFactorys HIGH-händelser under "Schemalagda händelser".
 - Flödet har inga utfall och inga nyheter. Nyheterna kommer som tidigare bara för Mag7, NQ/ES och marknadsflödet.
+
+## Rapporthistorik för Mag7
+- Historiska rapporttider (med klockslag) hämtas från SEC EDGAR: 8-K med punkt 2.02 (`market.fetch_earnings_history_sec`, `data.sec.gov`). yfinance `get_earnings_dates` (kräver finance.yahoo.com) är bara reserv. Nästa rapportdatum kommer som tidigare från yfinance.
 
 ## Aktieuniversumet
 - S&P 500, Nasdaq-100 och OMXS30 hämtas från Wikipedia (`en.wikipedia.org` måste vara tillåten). Listan sparas i databasen (kv `universe:data`) och följer med på data-state. Finns ingen sparad lista används reservlistan `data_sources/universe_snapshot.json`, så universumet blir aldrig tomt. Misslyckad hämtning syns i datafel och driftstatus.

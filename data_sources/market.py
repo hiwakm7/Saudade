@@ -193,6 +193,34 @@ def fetch_earnings_history(ticker: str, limit: int = 24) -> list[pd.Timestamp]:
     return sorted(set(out))
 
 
+SEC_SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
+
+
+def fetch_earnings_history_sec(session: requests.Session, ticker: str, years: int = 6) -> list[pd.Timestamp]:
+    """Historiska rapporttidpunkter ur SEC EDGAR: 8-K med punkt 2.02 ("Results of Operations and
+    Financial Condition") är bolagets resultatpressmeddelande. Tidpunkten är när SEC tog emot
+    filen (acceptanceDateTime). EDGAR skriver den med "Z" men den är i amerikansk östkusttid,
+    så den tolkas som New York. Kräver bara sec.gov/data.sec.gov (samma som fundamenta)."""
+    sec_cik_map(session)
+    cik = _SEC_CIK.get(ticker.upper())
+    if cik is None:
+        return []
+    r = session.get(SEC_SUBMISSIONS.format(cik=cik), timeout=30)
+    r.raise_for_status()
+    rec = r.json().get("filings", {}).get("recent", {})
+    forms, items = rec.get("form", []), rec.get("items", [])
+    acc = rec.get("acceptanceDateTime", [])
+    cutoff = pd.Timestamp.now(tz="America/New_York") - pd.DateOffset(years=years)
+    out = set()
+    for f, it, ts in zip(forms, items, acc):
+        if f != "8-K" or "2.02" not in str(it):
+            continue
+        t = pd.Timestamp(str(ts).replace("Z", "").replace(".000", "")).tz_localize("America/New_York")
+        if t >= cutoff:
+            out.add(t)
+    return sorted(out)
+
+
 _SEC_CIK: dict[str, int] = {}
 SEC_CONCEPTS = {
     "Revenues": "omsattning", "RevenueFromContractWithCustomerExcludingAssessedTax": "omsattning",
