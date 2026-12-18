@@ -1,0 +1,139 @@
+{
+ "skapad_utc": "2026-12-18T21:15:59+00:00",
+ "agenter": {
+  "02": "OK",
+  "03": "OK",
+  "05": "OK",
+  "01": "OK",
+  "04": "OK",
+  "00": "OK"
+ },
+ "tillsyn": {
+  "status": "OK",
+  "fel": 0,
+  "varningar": 0,
+  "fynd": []
+ },
+ "datafel": {
+  "yahoo": "spärrad till 2026-12-#:41 (429 nr 1 i rad)",
+  "reservkallor": {
+   "QQQ:5m": "Twelve Data",
+   "SPY:5m": "Twelve Data",
+   "BTC-USD:5m": "Coinbase",
+   "ETH-USD:5m": "Coinbase",
+   "QQQ:60m": "Twelve Data",
+   "SPY:60m": "Twelve Data",
+   "BTC-USD:60m": "Coinbase",
+   "ETH-USD:60m": "Coinbase"
+  },
+  "gamla_utan_reserv": [
+   "AAPL",
+   "AMZN",
+   "BZ=F",
+   "CL=F",
+   "DX-Y.NYB",
+   "ES=F",
+   "GC=F",
+   "GOOGL",
+   "META",
+   "MSFT",
+   "NQ=F",
+   "NVDA",
+   "SI=F",
+   "TSLA",
+   "^GSPC",
+   "^NDX",
+   "^OMX",
+   "^VIX"
+  ],
+  "misslyckade": [
+   "yahoo-spärr intraday: Yahoo spärrad till 22:41 – 22 anrop hoppades över (NQ=F, ES=F, QQQ, ^GSPC, SPY, ^VIX, DX-Y.NYB, ^NDX …)",
+   "yahoo-spärr hourly_bars: Yahoo spärrad till 22:41 – 17 anrop hoppades över (NQ=F, ES=F, QQQ, SPY, GC=F, SI=F, BZ=F, CL=F …)"
+  ],
+  "antal_misslyckade": 2
+ },
+ "veckorapport": null,
+ "dagsrapport": "skriven",
+ "morgonrapport": "2026-12-18T08:12:53.890787+00:00",
+ "terminal": {
+  "kursserier": 178,
+  "storlek_mb": 6.3,
+  "fel": false
+ },
+ "strategier": {
+  "s1_intraday": {
+   "signaler": 9,
+   "nya": 0,
+   "bevaka": 0
+  },
+  "s2_swing": {
+   "signaler": 27,
+   "nya": 0,
+   "bevaka": 1
+  },
+  "s3_fundamental": {
+   "signaler": 40,
+   "nya": 13,
+   "bevaka": 27
+  },
+  "s4_regim": {
+   "signaler": 13,
+   "nya": 1,
+   "bevaka": 0
+  },
+  "s5_aggressiv": {
+   "signaler": 22,
+   "nya": 0,
+   "bevaka": 0
+  },
+  "s6_statistisk": {
+   "signaler": 7,
+   "nya": 0,
+   "bevaka": 0
+  }
+ },
+ "universum": {
+  "aktier": 548,
+  "symboler_totalt": 563,
+  "kalla": "databas",
+  "senast_uppdaterad": "2026-12-15T13:16:48+00:00"
+ },
+ "data": {
+  "antal_rader": {
+   "dagskurser": 487568,
+   "intradagsstaplar": 501562,
+   "nyheter": 336,
+   "insynsaffärer": 15408,
+   "kalenderhändelser": 779,
+   "ForexFactory-händelser": 31,
+   "outlook-vyer": 9,
+   "facit-poster": 28,
+   "makroserier": 76614
+  },
+  "dagskurser": {
+   "symboler": 563,
+   "fran": "2005-01-03",
+   "till": "2026-12-18"
+  },
+  "intradag": {
+   "5m": {
+    "symboler": 22,
+    "fran": "2026-09-18T13:30:00Z",
+    "till": "2026-12-18T21:05:00Z"
+   },
+   "60m": {
+    "symboler": 18,
+    "fran": "2024-01-17T08:00:00Z",
+    "till": "2026-12-18T20:00:00Z"
+   }
+  },
+  "kommande_rapporter_mag7": 7,
+  "forexfactory_senast": "2026-12-18T21:13:28+00:00",
+  "senaste_5m_per_marknad": {
+   "cme": "2026-12-18T20:06:52+00:00",
+   "usa_aktie": "2026-12-18T21:00:00+00:00",
+   "sverige": "2026-12-18T16:35:00+00:00",
+   "krypto": "2026-12-18T21:10:00+00:00"
+  }
+ }
+}
