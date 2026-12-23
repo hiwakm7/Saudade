@@ -2,8 +2,9 @@
 
 Bara SAMMA instrument – aldrig ett annat instrument som ersättning:
   * Coinbase Exchange (öppet API, ingen nyckel): BTC-USD, ETH-USD
-  * Twelve Data (miljövariabeln TWELVEDATA_API_KEY): QQQ, SPY
-    Gratisgräns 8 anrop/min och 800/dag – anropen räknas i kv-tabellen och källan hoppas över vid gränsen.
+  * Twelve Data (miljövariabeln TWELVEDATA_API_KEY): QQQ, SPY och Mag7-aktierna
+    Gratisgräns 8 anrop/min och 800/dag – anropen räknas i kv-tabellen. Vid minutgränsen väntar
+    anropet (högst ~65 s) i stället för att hoppas över; vid dagsgränsen hoppas källan över.
 Terminskontrakt (=F), index (^…) och DX-Y.NYB har ingen reservkälla; de markeras bara som gamla.
 
 Staplarna sparas i samma bars-tabell (UTC, stapelns starttid, bara avslutade staplar).
@@ -23,7 +24,7 @@ log = logging.getLogger("källa.reserv")
 COINBASE_URL = "https://api.exchange.coinbase.com/products/{product}/candles"
 TWELVEDATA_URL = "https://api.twelvedata.com/time_series"
 COINBASE_PRODUCTS = {"BTC-USD": "BTC-USD", "ETH-USD": "ETH-USD"}
-TWELVEDATA_SYMBOLS = {"QQQ": "QQQ", "SPY": "SPY"}
+TWELVEDATA_SYMBOLS = {s: s for s in ("QQQ", "SPY", "AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "TSLA")}
 COINBASE_GRAN = {"5m": 300, "60m": 3600, "1h": 3600}
 TWELVEDATA_IV = {"5m": "5min", "60m": "1h", "1h": "1h"}
 COINBASE_MAX = 300                       # staplar per anrop
@@ -116,6 +117,18 @@ class TwelveDataBudget:
         self.store.kv_set(self.KEY_MIN, recent + [now.isoformat()])
         self.store.kv_set(self.KEY_DAY, {**day, "antal": day["antal"] + 1})
 
+    def wait_for_minute(self, max_wait: float = 65.0, sleep=time.sleep) -> None:
+        """Väntar tills minutgränsen tillåter ett nytt anrop (dagsgränsen väntar man inte på)."""
+        now = pd.Timestamp.now(tz="UTC")
+        recent, day = self._state(now)
+        if day["antal"] >= self.per_day or len(recent) < self.per_minute:
+            return
+        oldest = min(pd.Timestamp(t) for t in recent)
+        wait = (oldest + pd.Timedelta(minutes=1) - now).total_seconds() + 1
+        if 0 < wait <= max_wait:
+            log.info("Twelve Data: minutgränsen nådd – väntar %.0f s", wait)
+            sleep(wait)
+
     def used_today(self) -> int:
         return self._state(pd.Timestamp.now(tz="UTC"))[1]["antal"]
 
@@ -143,8 +156,9 @@ def fetch_twelvedata(session: requests.Session, ticker: str, interval: str = "5m
                      budget: TwelveDataBudget | None = None) -> pd.DataFrame:
     api_key = api_key if api_key is not None else os.environ.get("TWELVEDATA_API_KEY", "")
     if not api_key:
-        raise RuntimeError("TWELVEDATA_API_KEY saknas – ingen reservkälla för QQQ/SPY")
+        raise RuntimeError("TWELVEDATA_API_KEY saknas – ingen reservkälla för QQQ/SPY/Mag7")
     if budget is not None:
+        budget.wait_for_minute()
         ok, why = budget.allow()
         if not ok:
             raise TwelveDataLimit(f"Twelve Data hoppas över: {why}")

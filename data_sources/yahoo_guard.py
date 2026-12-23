@@ -19,6 +19,7 @@ import pandas as pd
 log = logging.getLogger("källa.yahoo")
 KEY_UNTIL = "yahoo:spärrad_till"
 KEY_STREAK = "yahoo:429_i_rad"
+KEY_LAST = "yahoo:senaste_429"
 LOCAL_TZ = "Europe/Stockholm"
 
 
@@ -60,6 +61,16 @@ class YahooGuard:
         ts = ts.tz_localize("UTC") if ts.tzinfo is None else ts
         return ts if ts > now_utc() else None
 
+    def recently_limited(self, hours: float = 24) -> bool:
+        """Har Yahoo svarat 429 de senaste `hours` timmarna? Då skonas Yahoo från de tunga,
+        lågprioriterade jobben (optioner, fundamenta) så att kurserna får företräde."""
+        v = self.store.kv_get(KEY_LAST)
+        if not v:
+            return False
+        ts = pd.Timestamp(v)
+        ts = ts.tz_localize("UTC") if ts.tzinfo is None else ts
+        return now_utc() - ts < pd.Timedelta(hours=hours)
+
     def is_blocked(self) -> bool:
         return self.blocked_until() is not None
 
@@ -81,6 +92,7 @@ class YahooGuard:
         until = now_utc() + pd.Timedelta(minutes=minutes)
         self.store.kv_set(KEY_STREAK, streak)
         self.store.kv_set(KEY_UNTIL, until.isoformat())
+        self.store.kv_set(KEY_LAST, now_utc().isoformat())
         log.warning("Yahoo spärrad till %s – använder reservkällor (429 nr %d i rad, %d min)",
                     until.tz_convert(LOCAL_TZ).strftime("%H:%M"), streak, minutes)
         return until

@@ -60,8 +60,15 @@ class Agent02Datainsamlare(BaseAgent):
                 self._fomc_events()
             except Exception as e:  # noqa: BLE001
                 self._err("kalender", "FOMC", e)
+        low = set(self.cfg.get_path("market.yahoo_block.low_priority_jobs", ["fundamentals", "options"]) or [])
+        rest_h = float(self.cfg.get_path("market.yahoo_block.low_priority_pause_hours", 24))
         for job in only or self.JOBS:
             if not force and not self.store.job_due(f"02:{job}", mins[job] / 60):
+                continue
+            if job in low and not self.ctx.demo and self.yahoo.recently_limited(rest_h):
+                # tunga Yahoo-jobb pausas efter en 429 så att kurserna (5m, 60m, dag) får företräde
+                self.log.info("Jobb %s pausas – Yahoo svarade 429 de senaste %.0f h", job, rest_h)
+                results[job] = {"pausad": f"Yahoo 429 de senaste {rest_h:.0f} h"}
                 continue
             t0 = time.time()
             try:

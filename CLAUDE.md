@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 223 gröna) | `python -m pytest -q` |
+| Testa (ska ge 226 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -69,7 +69,8 @@ Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, mi
 
 ## Yahoo 429 och gammal data
 - Vid första 429 från Yahoo spärras alla Yahoo-anrop (`yahoo:spärrad_till` i kv-tabellen, 30 min → dubblering till max 4 h). Kringgå aldrig spärren.
-- Reservkällor för 5m/60m: Coinbase (BTC-USD, ETH-USD) och Twelve Data (QQQ, SPY, kräver `TWELVEDATA_API_KEY`). Terminer/index har ingen reserv.
+- Reservkällor för 5m/60m: Coinbase (BTC-USD, ETH-USD) och Twelve Data (QQQ, SPY och Mag7, kräver `TWELVEDATA_API_KEY`; vid minutgränsen 8/min väntar anropet, vid dagsgränsen 800 hoppas källan över). Terminer/index har ingen gratis reserv.
+- Efter en 429 pausas de tunga Yahoo-jobben (`fundamentals`, `options`) i 24 h (`[market.yahoo_block] low_priority_*`, kv `yahoo:senaste_429`) så att kurserna får Yahoos kvot.
 - Agent 01 avvisar strategi 1-signaler om 5m-data (instrument eller SMT-par) är > 30 min gammal under handelstid, och strategi 2 4h om 60m-data är > 6 h.
 
 ## Outlooks (institutionella vyer) – INTERNT underlag

@@ -143,6 +143,10 @@ fundamentals_per_run = 60
 [market.yahoo_block]
 first_minutes = 30
 max_minutes   = 240
+# Efter en 429 pausas de tunga jobben (många anrop per körning) i så här många timmar, så att
+# kurserna (5m, 60m, dag) får Yahoos kvot. De körs igen när Yahoo svarat utan 429 ett dygn.
+low_priority_jobs = ["fundamentals", "options"]
+low_priority_pause_hours = 24
 
 # Extra 5m- och 60m-staplar enbart för terminalens graf (Mag7 och OMXS30). Påverkar inte strategierna.
 # Hämtas bara på vardagar inom handelstiden + marginal (lokal tid för börsen) för att spara Yahoo-anrop.

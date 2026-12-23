@@ -212,7 +212,9 @@ def test_blocked_yahoo_uses_fallback_for_same_instrument_only(live_ctx, monkeypa
     monkeypatch.setattr(fallback, "fetch_fallback", fake_fallback)
     res = Agent02Datainsamlare(live_ctx).step(force=True, only=["intraday"])
     assert y.calls == []
-    assert set(asked) == {"BTC-USD", "ETH-USD", "QQQ", "SPY"}       # bara instrument med egen reservkälla
+    assert set(asked) <= {"BTC-USD", "ETH-USD", "QQQ", "SPY", "AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "TSLA"}
+    assert {"BTC-USD", "ETH-USD", "QQQ", "SPY"} <= set(asked)       # bara instrument med egen reservkälla
+    assert not any(t.endswith("=F") or t.startswith("^") for t in asked)
     st = live_ctx.store
     assert st.kv_get("källa:BTC-USD:5m")["kalla"] == "Coinbase"
     assert st.kv_get("källa:QQQ:5m")["kalla"] == "Twelve Data"
@@ -345,3 +347,34 @@ def test_datastatus_endpoint(live_ctx):
     rows = {r["ticker"]: r for r in d["rader"]}
     assert rows["NQ=F"]["farg"] == "gron" and rows["ES=F"]["farg"] == "gul" and rows["GC=F"]["farg"] == "rod"
     assert rows["NQ=F"]["kalla"] == "Yahoo" and d["yahoo"]["sparrad_till"]
+
+
+def test_mag7_has_twelvedata_fallback_but_futures_do_not():
+    for t in ("AAPL", "NVDA", "TSLA", "QQQ"):
+        assert fallback.source_name(t) == "Twelve Data"
+    for t in ("NQ=F", "ES=F", "GC=F", "^OMX"):
+        assert fallback.source_name(t) is None
+
+
+def test_twelvedata_waits_at_minute_limit_not_day_limit(live_ctx):
+    b = fallback.TwelveDataBudget(live_ctx.store, per_minute=2, per_day=800)
+    slept = []
+    b.wait_for_minute(sleep=slept.append)
+    assert slept == []                                  # under gränsen: ingen väntan
+    b.register(); b.register()
+    b.wait_for_minute(sleep=slept.append)
+    assert len(slept) == 1 and 0 < slept[0] <= 62
+    d = fallback.TwelveDataBudget(live_ctx.store, per_minute=100, per_day=2)
+    slept2 = []
+    d.wait_for_minute(sleep=slept2.append)
+    assert slept2 == []                                 # dagsgränsen väntar man inte på
+
+
+def test_heavy_yahoo_jobs_pause_after_429(live_ctx):
+    from data_sources.yahoo_guard import YahooGuard
+    g = YahooGuard(live_ctx.store)
+    assert not g.recently_limited()
+    g.record_429()
+    assert g.recently_limited(24)
+    g.record_success()
+    assert g.recently_limited(24)                       # pausen gäller ett dygn efter senaste 429
