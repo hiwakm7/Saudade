@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Saudade</title>
+<style>
+html,body{margin:0;height:100%;background:#0B1120;color:#E2E8F0;font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+main{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+form{width:100%;max-width:340px;display:flex;flex-direction:column;gap:14px}
+.logo{letter-spacing:.42em;font-weight:500;font-size:22px;text-align:center;margin-bottom:10px}
+input[type=password]{background:#111A2E;border:1px solid #1E293B;border-radius:10px;color:#E2E8F0;padding:12px 14px;font-size:16px;outline:none}
+input[type=password]:focus{border-color:#22D3EE}
+label{display:flex;gap:8px;align-items:center;color:#94A3B8;font-size:13px}
+button{background:#22D3EE;color:#0B1120;border:0;border-radius:10px;padding:12px;font-weight:600;font-size:15px;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+#e{min-height:20px;margin:0;color:#F87171;font-size:13px;text-align:center}
+</style></head><body><main>
+<form id="f" autocomplete="on"><div class="logo">SAUDADE</div>
+<input id="k" type="password" placeholder="Kod" autocomplete="current-password" required autofocus>
+<label><input type="checkbox" id="m"> Kom ihåg den här enheten</label>
+<button id="b" type="submit">Öppna</button><p id="e"></p></form></main>
+<script type="application/json" id="saudade-lock">{"v": 2, "salt": "/ERVQQM4Av2w9aP9eh800A==", "iter": 600000, "p": [{"iv": "lTLHwzkecyck9/Iu", "ct": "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", "k": [{"iv": "pp6kxciBdPViHOkd", "w": "1W+zSJMXjpTZ7V6bvFg15ydNl47tJ5PFFJIhEmdO5H+Cz/GeSKAqWbKrIvdb6d7V"}]}]}</script>
+<script>
+(async()=>{
+  const L=JSON.parse(document.getElementById("saudade-lock").textContent);
+  const bin=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const txt=u=>btoa(String.fromCharCode(...u));
+  const KEY="saudade:nyckel:"+L.salt, $=id=>document.getElementById(id);
+  const norm=v=>{v=String(v||"").trim().normalize("NFC");if(v.length>=2&&v[0]==v[v.length-1]&&String.fromCharCode(34,39).includes(v[0]))v=v.slice(1,-1).trim().normalize("NFC");return v};
+  const S={get:k=>{try{return localStorage.getItem(k)||sessionStorage.getItem(k)}catch(e){return null}},
+           del:k=>{try{localStorage.removeItem(k);sessionStorage.removeItem(k)}catch(e){}}};
+  if(/[?&]logga-ut\b/.test(location.search)){S.del(KEY);$("e").textContent="Du är utloggad på den här enheten."}
+  if(!(window.crypto&&crypto.subtle&&window.DecompressionStream)){$("e").textContent="Webbläsaren saknar stöd för kryptering – använd en nyare webbläsare.";return}
+  const aes=raw=>crypto.subtle.importKey("raw",raw,"AES-GCM",false,["decrypt"]);
+  const dec=(key,iv,ct)=>crypto.subtle.decrypt({name:"AES-GCM",iv:bin(iv)},key,bin(ct));
+  async function open(raw){                      /* innehållet nivån får se, eller null */
+    const lk=await aes(raw);
+    for(const p of L.p||[])for(const k of p.k){
+      try{const cek=await dec(lk,k.iv,k.w);return await dec(await aes(new Uint8Array(cek)),p.iv,p.ct)}catch(e){}}
+    return null}
+  async function show(pt){
+    const html=await new Response(new Blob([pt]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+    document.open();document.write(html);document.close()}
+  const saved=S.get(KEY);
+  if(saved&&!/[?&]logga-ut\b/.test(location.search)){
+    const pt=await open(bin(saved)).catch(()=>null);
+    if(pt){await show(pt);return}
+    $("e").textContent="Din kod ger inte tillgång till den här sidan. Ange en kod med högre behörighet."}
+  $("f").addEventListener("submit",async ev=>{
+    ev.preventDefault();$("b").disabled=true;$("e").textContent="";
+    try{
+      const base=await crypto.subtle.importKey("raw",new TextEncoder().encode(norm($("k").value)),"PBKDF2",false,["deriveBits"]);
+      const raw=new Uint8Array(await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:bin(L.salt),iterations:L.iter},base,256));
+      const pt=await open(raw);
+      if(!pt)throw new Error("fel");
+      try{sessionStorage.setItem(KEY,txt(raw));if($("m").checked)localStorage.setItem(KEY,txt(raw))}catch(e){}
+      await show(pt);
+    }catch(e){$("e").textContent="Fel kod, eller koden ger inte tillgång till den här sidan.";$("b").disabled=false;$("k").select()}
+  });
+})();
+</script></body></html>

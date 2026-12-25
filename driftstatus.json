@@ -1,0 +1,128 @@
+{
+ "skapad_utc": "2026-12-25T21:16:42+00:00",
+ "agenter": {
+  "02": "OK",
+  "03": "OK",
+  "05": "OK",
+  "01": "OK",
+  "04": "OK",
+  "00": "OK"
+ },
+ "tillsyn": {
+  "status": "OK",
+  "fel": 0,
+  "varningar": 0,
+  "fynd": []
+ },
+ "datafel": {
+  "yahoo": "OK",
+  "reservkallor": {
+   "QQQ:5m": "Twelve Data",
+   "SPY:5m": "Twelve Data",
+   "BTC-USD:5m": "Coinbase",
+   "ETH-USD:5m": "Coinbase",
+   "AAPL:5m": "Twelve Data"
+  },
+  "gamla_utan_reserv": [
+   "BZ=F",
+   "CL=F",
+   "DX-Y.NYB",
+   "ES=F",
+   "GC=F",
+   "NQ=F",
+   "SI=F",
+   "^GSPC",
+   "^NDX",
+   "^OMX",
+   "^VIX"
+  ],
+  "misslyckade": [
+   "yahoo-spärr intraday: Yahoo spärrad till – – 16 anrop hoppades över (NQ=F, ES=F, QQQ, ^GSPC, SPY, ^VIX, DX-Y.NYB, ^NDX …)"
+  ],
+  "antal_misslyckade": 1
+ },
+ "veckorapport": null,
+ "dagsrapport": "skriven",
+ "morgonrapport": "2026-12-25T08:14:47.183884+00:00",
+ "terminal": {
+  "kursserier": 185,
+  "storlek_mb": 6.6,
+  "fel": false
+ },
+ "strategier": {
+  "s1_intraday": {
+   "signaler": 9,
+   "nya": 0,
+   "bevaka": 0
+  },
+  "s2_swing": {
+   "signaler": 27,
+   "nya": 1,
+   "bevaka": 0
+  },
+  "s3_fundamental": {
+   "signaler": 40,
+   "nya": 10,
+   "bevaka": 30
+  },
+  "s4_regim": {
+   "signaler": 13,
+   "nya": 0,
+   "bevaka": 0
+  },
+  "s5_aggressiv": {
+   "signaler": 22,
+   "nya": 0,
+   "bevaka": 0
+  },
+  "s6_statistisk": {
+   "signaler": 7,
+   "nya": 0,
+   "bevaka": 0
+  }
+ },
+ "universum": {
+  "aktier": 548,
+  "symboler_totalt": 563,
+  "kalla": "databas",
+  "senast_uppdaterad": "2026-12-23T09:11:43+00:00"
+ },
+ "data": {
+  "antal_rader": {
+   "dagskurser": 491571,
+   "intradagsstaplar": 520057,
+   "nyheter": 552,
+   "insynsaffärer": 15840,
+   "kalenderhändelser": 779,
+   "ForexFactory-händelser": 48,
+   "outlook-vyer": 9,
+   "facit-poster": 33,
+   "makroserier": 76675
+  },
+  "dagskurser": {
+   "symboler": 567,
+   "fran": "2005-01-03",
+   "till": "2026-12-25"
+  },
+  "intradag": {
+   "5m": {
+    "symboler": 22,
+    "fran": "2026-09-18T13:30:00Z",
+    "till": "2026-12-25T21:05:00Z"
+   },
+   "60m": {
+    "symboler": 18,
+    "fran": "2024-01-17T08:00:00Z",
+    "till": "2026-12-25T20:00:00Z"
+   }
+  },
+  "kommande_rapporter_mag7": 7,
+  "forexfactory_senast": "2026-12-25T21:13:57+00:00",
+  "senaste_5m_per_marknad": {
+   "cme": "2026-12-24T18:05:00+00:00",
+   "usa_aktie": "2026-12-24T22:04:52+00:00",
+   "sverige": "2026-12-23T12:07:00+00:00",
+   "krypto": "2026-12-25T21:10:00+00:00"
+  }
+ }
+}
