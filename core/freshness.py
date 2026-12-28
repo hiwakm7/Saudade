@@ -99,7 +99,7 @@ def stale_objection(store, tickers: list[str], interval: str, max_minutes: float
         return None
     worst = max(bad, key=lambda a: float("inf") if a["minuter"] is None else a["minuter"])
     m = worst["minuter"]
-    if interval == "5m":
+    if interval in ("1m", "5m"):
         label, age = "Intradagsdata", (f"{m:.0f} min" if m is not None else None)
     else:
         label, age = f"Timdata ({interval})", (f"{m / 60:.1f} h".replace(".", ",") if m is not None else None)

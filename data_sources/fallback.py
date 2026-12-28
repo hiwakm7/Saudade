@@ -36,7 +36,7 @@ def _empty() -> pd.DataFrame:
 
 
 def step_of(interval: str) -> pd.Timedelta:
-    return pd.Timedelta(minutes=5) if interval == "5m" else pd.Timedelta(hours=1)
+    return {"1m": pd.Timedelta(minutes=1), "5m": pd.Timedelta(minutes=5)}.get(interval, pd.Timedelta(hours=1))
 
 
 def source_name(ticker: str) -> str | None:

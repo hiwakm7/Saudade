@@ -266,7 +266,7 @@ lookback_days      = 20
 #  Strategier (agent 05)
 # ---------------------------------------------------------------------
 [strategy]
-active = ["s1_intraday", "s2_swing", "s3_fundamental", "s4_regim", "s5_aggressiv", "s6_statistisk"]   # "exempel_sma" finns kvar som jämförelse
+active = ["s1_intraday", "s2_swing", "s3_fundamental", "s4_regim", "s5_aggressiv", "s6_statistisk", "s7_entry"]   # "exempel_sma" finns kvar som jämförelse
 name = "exempel_sma"
 [strategy.params]
 fast = 50
@@ -357,6 +357,50 @@ fvg_lookback_bars = 30
 body_rule         = "close"
 require_smt       = true
 min_rr            = 2.0         # mål minst 1:2
+stop_buffer_pct   = 0.0005
+cost_pct          = 0.0002
+risk_per_trade    = 0.01
+live_window_bars  = 2
+
+[strategies.s7_entry]
+# Din passiva och aggressiva entry (strategy/s7_entry.py).
+# Passiv: svep (veke) av en likviditetszon → SMT ett plus → MSS (FVG blir IFVG) → limitorder i IFVG:ns mitt.
+# Aggressiv: SMT krav → svep (veke) på 15 min → samma zon sveps igen på lägre tidsram → entry vid stängningen.
+# Båda: stopp på svepets extrem, mål nästa extrema zon (minst 1:2), delvinst vid 1:2 och stopp till breakeven.
+refresh_minutes   = 5
+instruments       = ["NQ=F", "ES=F", "GC=F", "SI=F", "AAPL", "MSFT", "GOOGL", "AMZN", "NVDA", "META", "TSLA"]
+instruments_1m    = ["NQ=F", "ES=F", "GC=F", "SI=F"]   # körs även på 1m när det finns minst min_days_1m dagar
+min_days_1m       = 5
+smt_pair_stocks   = "NQ=F"
+variants          = ["passiv", "aggressiv"]
+ltf               = "5m"
+sessions          = { london = ["02:00", "05:00"], ny_am = ["09:30", "12:00"] }   # entryfönster, NY-tid
+intraday_close    = "22:30"
+intraday_close_tz = "Europe/Stockholm"
+stock_session     = ["09:30", "16:00"]
+stock_intraday_close = "16:00"
+news_events       = ["CPI", "NFP", "FOMC"]
+news_block_before_min = 15
+news_block_after_min  = 15
+# likviditetszoner
+zone_sessions     = { asien = ["20:00", "00:00"], london = ["02:00", "05:00"], ny_am = ["09:30", "12:00"], ny_pm = ["13:30", "16:00"] }
+zone_prev_day     = true
+zone_prev_week    = true
+session_zone_days = 2
+day_zone_days     = 1.5
+week_zone_days    = 7
+swing_n_htf       = 2
+htf_level_max_age_bars = 60
+# passiv
+passive_require_smt = false     # SMT är ett plus, inget krav
+max_minutes_to_mss  = 120
+fvg_lookback_minutes = 150
+# aggressiv
+aggressive_first_sweep_tf = "15min"
+max_minutes_to_second_sweep = 60
+# risk och förvaltning
+min_rr            = 2.0
+partial_fraction  = 0.5         # delvinst vid 1:2, stoppet till breakeven, resten till målet
 stop_buffer_pct   = 0.0005
 cost_pct          = 0.0002
 risk_per_trade    = 0.01

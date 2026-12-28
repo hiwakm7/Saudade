@@ -62,7 +62,7 @@ BASE = {"NQ=F": 21000, "ES=F": 6000, "QQQ": 520, "SPY": 600, "GC=F": 2600, "SI=F
 def demo_bars(ticker: str, interval: str = "5m", start: str | None = None) -> pd.DataFrame:
     """Korrelerade intradagsstaplar (par delar en gemensam faktor så att SMT-divergenser uppstår)."""
     step = pd.Timedelta(interval.replace("m", "min")) if interval.endswith("m") else pd.Timedelta(hours=1)
-    days = 58 if step < pd.Timedelta(hours=1) else 700
+    days = 8 if step < pd.Timedelta(minutes=5) else 58 if step < pd.Timedelta(hours=1) else 700
     end = pd.Timestamp.now(tz="UTC").floor(step) - step
     idx = pd.date_range(end - pd.Timedelta(days=days), end, freq=step)
     idx = idx[idx.dayofweek < 5] if ticker not in ("BTC-USD", "ETH-USD") else idx

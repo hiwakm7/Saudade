@@ -42,7 +42,7 @@ HORIZON_TITLE = {"vecka": "Kommande vecka", "manad": "Kommande månad", "kvartal
 HORIZON_LVL = {"vecka": ("W-FRI", "föregående veckas"), "manad": ("ME", "föregående månads"),
                "kvartal": ("QE", "föregående kvartals")}
 STRAT = {"s1_intraday": "Strategi 1", "s2_swing": "Strategi 2", "s3_fundamental": "Strategi 3",
-         "s4_regim": "Strategi 4 (agent 05)", "s5_aggressiv": "Strategi 5 (aggressiv)",
+         "s4_regim": "Strategi 4 (agent 05)", "s5_aggressiv": "Strategi 5 (aggressiv)", "s7_entry": "Strategi 7 (passiv/aggressiv entry)",
          "s6_statistisk": "Strategi 6 (statistisk)"}
 SHORT = {"NQ=F": "NQ", "ES=F": "ES", "GC=F": "Guld", "CL=F": "Olja", "BTC-USD": "Bitcoin", "^OMX": "OMXS30",
          "DX-Y.NYB": "DXY", "DGS10": "USA 10 år"}

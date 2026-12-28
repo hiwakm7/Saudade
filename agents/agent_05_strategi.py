@@ -4,6 +4,7 @@ Kör de aktiva strategierna ([strategy].active):
   s1_intraday     Strategi 1 – intradag svep/SMT/IFVG (5m)                 → backtest + live-signal
   s2_swing        Strategi 2 – samma regler på 4H/D/W + OPEX/gamma/geopolitik → backtest + live-signal
   s3_fundamental  Strategi 3 – värdering + smart money + nyheter            → skanning (framåttest)
+  s7_entry        Strategi 7 – din passiva och aggressiva entry (svep, SMT, MSS/IFVG eller dubbelsvep);
   s5_aggressiv    Strategi 5 – aggressiv: 4h-riktning + svep av 4h-topp/-botten, 5m-svep + SMT, MSS;
                   varianterna intradag (London/NY AM, stängs 12:00 NY) och swing → backtest + live-signal
   s6_statistisk   Strategi 6 – agentens statistiska: rekyl i trend (NQ/ES, hög träffsäkerhet) och
@@ -31,6 +32,7 @@ from strategy.s2_swing import Strategi2Swing
 from strategy.s3_fundamental import Strategi3Fundamental
 from strategy.s4_regim import Strategi4Regim, atr
 from strategy.s5_aggressiv import Strategi5Aggressiv
+from strategy.s7_entry import Strategi7Entry
 from strategy.s6_statistisk import Strategi6Statistisk
 
 
@@ -79,6 +81,9 @@ class Agent05Strategi(BaseAgent):
                     elif name == "s5_aggressiv":
                         res = self._run_trade(Strategi5Aggressiv(
                             {**p, "stocks": self.cfg.get_path("news.focus_tickers", [])}, pairs, tf), p)
+                    elif name == "s7_entry":
+                        res = self._run_trade(Strategi7Entry(
+                            {**p, "stocks": self.cfg.get_path("news.focus_tickers", [])}, pairs, tf), p)
                     elif name == "s6_statistisk":
                         res = self._run_s6(p)
                     elif name == "s4_regim":
@@ -96,7 +101,7 @@ class Agent05Strategi(BaseAgent):
             s3_cands += res.get("kandidater", [])
 
         journal = self._journal(signals)
-        payload = {"strategi": ", ".join(active), "beskrivning": "Strategi 1–3 och 5 enligt din beskrivning, strategi 4 agentens egen",
+        payload = {"strategi": ", ".join(active), "beskrivning": "Strategi 1–3, 5 och 7 enligt din beskrivning, strategi 4 agentens egen",
                    "parametrar": {n: self.cfg.get_path(f"strategies.{n}", {}) for n in active if n.startswith("s")},
                    "signals": signals, "oversikt": overview, "s3_kandidater": s3_cands,
                    "facit": journal, "sammanfattning": self._summary(signals)}

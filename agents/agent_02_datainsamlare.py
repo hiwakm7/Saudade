@@ -228,7 +228,12 @@ class Agent02Datainsamlare(BaseAgent):
     def _job_intraday(self) -> dict:
         interval = self.cfg.get_path("strategies.s1_intraday.timeframe", "5m")
         syms = self._intraday_symbols()
-        return self._bars(interval, syms + [t for t in self._chart_symbols(interval) if t not in syms])
+        out = self._bars(interval, syms + [t for t in self._chart_symbols(interval) if t not in syms])
+        # 1-minutersstaplar för strategi 7 (Yahoo ger bara de senaste ~30 dagarna – de sparas från och med nu)
+        one = self.cfg.get_path("strategies.s7_entry.instruments_1m", []) or []
+        if one and "s7_entry" in (self.cfg.get_path("strategies.active", []) or []):
+            out["1m"] = self._bars("1m", list(one))
+        return out
 
     def _job_hourly_bars(self) -> dict:
         s2 = self.cfg.get_path("strategies.s2_swing.instruments", [])

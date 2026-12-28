@@ -35,11 +35,11 @@ SCHEDULED = ("CPI", "NFP", "FOMC")
 EVENT_NAMES = {"CPI": "KPI (USA)", "NFP": "Jobbrapport (NFP)", "FOMC": "Fed-räntebesked (FOMC)"}
 HORIZON = {"s1_intraday": "Intradag: samma dag", "s2_swing": "Swing: dagar–veckor",
            "s3_fundamental": "Fundamental: veckor–månader",
-           "s4_regim": "Regim: veckor–månader", "s5_aggressiv": "Aggressiv: intradag (London/NY AM) eller swing",
+           "s4_regim": "Regim: veckor–månader", "s5_aggressiv": "Aggressiv: intradag (London/NY AM) eller swing", "s7_entry": "Passiv eller aggressiv entry, intradag (London/NY AM)",
            "s6_statistisk": "Statistisk: dagar (rekyl) till veckor (trendswing)"}
 STRAT_NAME = {"s1_intraday": "Strategi 1 (intradag)", "s2_swing": "Strategi 2 (swing)",
               "s3_fundamental": "Strategi 3 (fundamental)",
-              "s4_regim": "Strategi 4 (agent 05:s regimstrategi)", "s5_aggressiv": "Strategi 5 (aggressiv)",
+              "s4_regim": "Strategi 4 (agent 05:s regimstrategi)", "s5_aggressiv": "Strategi 5 (aggressiv)", "s7_entry": "Strategi 7 (passiv/aggressiv entry)",
               "s6_statistisk": "Strategi 6 (agent 05:s statistiska)"}
 
 

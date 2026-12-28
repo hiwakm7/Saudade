@@ -116,7 +116,8 @@ def fetch_intraday(session: requests.Session, ticker: str, interval: str = "5m",
     """Returnerar OHLCV med UTC-tidsstämplar (stapelns starttid)."""
     params = {"interval": interval, "includePrePost": "true"}
     if since is not None:
-        p1 = int(max(since, pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=59 if interval not in ("60m", "1h") else 729)).timestamp())
+        back = {"1m": 7, "60m": 729, "1h": 729}.get(interval, 59)     # Yahoo: 1m högst 7 dagar per anrop
+        p1 = int(max(since, pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=back)).timestamp())
         params.update(period1=p1, period2=int(pd.Timestamp.now(tz="UTC").timestamp()))
     else:
         params["range"] = YAHOO_RANGE.get(interval, "60d")
