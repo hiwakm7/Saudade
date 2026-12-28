@@ -174,9 +174,14 @@ def data_errors(store, bus) -> dict:
     """Datafel från senaste datainsamlingen: misslyckade jobb/symboler, Yahoo-spärr och använda reservkällor."""
     m = bus.latest(DATA_UPDATE)
     p = m.payload if m else {}
+    from core import source_health
     fel = [f"{e.get('typ')} {e.get('objekt')}: {e.get('fel')}" for e in p.get("fel", [])]
     gamla = sorted({t for lst in (p.get("gamla") or {}).values() for t in lst})
+    groups = p.get("felsammanfattning") or source_health.summarize(p.get("fel", []))
     return {"tid": m.ts if m else None,
+            "orsaker": [source_health.line(g) for g in groups],
+            "pausade_domaner": p.get("pausade_domaner") or {},
+            "historik_7d": source_health.history_summary(store),
             "yahoo": YahooGuard(store).status(),
             "reservkallor": p.get("reservkallor") or {},
             "gamla": gamla,
@@ -290,7 +295,7 @@ def render_markdown(title: str, S: dict) -> str:
         L += [f"- Reservkälla: {k} från {v['kalla']} ({v.get('orsak', '')})" for k, v in df.get("reservkallor", {}).items()]
         if df.get("gamla"):
             L.append(f"- Ingen reservkälla, gamla data: {', '.join(df['gamla'])}")
-        L += [f"- {x}" for x in df.get("misslyckade", [])[:30]]
+        L += [f"- {x}" for x in (df.get("orsaker") or df.get("misslyckade", []))[:15]]
     ti = S.get("tillsyn") or {}
     if ti:
         L += ["", f"## Tillsyn av agenterna: {ti.get('status')}"]
@@ -397,8 +402,14 @@ def render_html(title: str, S: dict, embed_images: bool = True, cid_map: dict | 
             H.append("<p><b>Reservkällor:</b> " + ", ".join(f"{e(k)} ({e(v['kalla'])})" for k, v in df["reservkallor"].items()) + "</p>")
         if df.get("gamla"):
             H.append(f"<p><b>Ingen reservkälla – gamla data:</b> {e(', '.join(df['gamla']))}</p>")
+        if df.get("orsaker"):
+            H.append("<p><b>Orsak och åtgärd:</b></p><ul>" + "".join(f"<li>{e(x)}</li>" for x in df["orsaker"][:15]) + "</ul>")
+        hist = (df.get("historik_7d") or {}).get("per_kalla") or {}
+        if hist:
+            H.append("<p><b>Senaste 7 dagarna:</b> " + "; ".join(
+                f"{e(k)} {v['antal']} st ({v['dagar']} dagar)" for k, v in list(hist.items())[:8]) + "</p>")
         if df.get("misslyckade"):
-            H.append("<details><summary>" + f"{df['antal_misslyckade']} misslyckade jobb/symboler</summary><ul>"
+            H.append("<details><summary>" + f"Detaljer: {df['antal_misslyckade']} misslyckade jobb/symboler</summary><ul>"
                      + "".join(f"<li><small>{e(x)}</small></li>" for x in df["misslyckade"][:60]) + "</ul></details>")
     ti = S.get("tillsyn") or {}
     if ti:

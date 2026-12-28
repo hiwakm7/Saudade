@@ -14,7 +14,7 @@ Allt är redan byggt och testat. Bygg inte om något – kör kommandona nedan.
 | Uppgift | Kommando |
 |---|---|
 | Installera | `pip install -r requirements.txt` |
-| Testa (ska ge 226 gröna) | `python -m pytest -q` |
+| Testa (ska ge 230 gröna) | `python -m pytest -q` |
 | Prova utan nätverk (använder data/demo.db) | `python main.py --demo run` |
 | Kontrollera alla API:er | `python main.py kontroll` |
 | **En schemalagd körning** | `python main.py cloud-run` |
@@ -98,6 +98,11 @@ Avslutas med en SAMMANFATTNING (inkl. "datafel": Yahoo-spärr, reservkällor, mi
 ## Miljövariabler (sätts i molnmiljön, inte i repot)
 `SAUDADE_KOD` (kodlås), `FRED_API_KEY` (KPI/NFP/FOMC-tider), `SEC_CONTACT_EMAIL` (krävs av SEC), `NTFY_TOPIC` (push-notiser).
 Valfritt: `TWELVEDATA_API_KEY` (reservkälla QQQ/SPY), `EMAIL_TO`, `EMAIL_USER`, `EMAIL_APP_PASSWORD` (SMTP är ofta blockerat i molnet – då används ntfy).
+
+## Datakällornas hälsa (core/source_health.py)
+- Råa fel översätts till orsak + åtgärd och grupperas per källa: "domän ej tillåten" (proxyn svarar 403 → lägg till domänen i Allowed domains), "tidsgräns/avbrott" (tillfälligt), "spärr (429)". Rapporternas Datafel visar orsakerna; råtexten ligger under Detaljer.
+- En domän som inte nås pausas: 12 h vid 403 från proxyn, 2 h efter 3 tidsgränser i samma körning (kv `värd:pausad:<domän>`). Yahoo och ForexFactory har egna spärrar och pausas inte här. Insyn Sverige slutar försöka efter 2 misslyckade dagar i rad.
+- Felhistorik per dag, källa och orsak de senaste 14 dagarna (kv `drift:felhistorik`) syns i driftstatus.json under `datafel.historik_7d` – så kan felen följas utan koderna.
 
 ## Felsökning
 - `kontroll` visar FEL med ProxyError/403 → domänen saknas i miljöns Allowed domains (listan finns i README).

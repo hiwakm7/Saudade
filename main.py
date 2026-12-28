@@ -295,6 +295,8 @@ def _datafel_summary(ctx) -> dict:
     return {"yahoo": f"spärrad till {y['sparrad_till_lokal']} (429 nr {y['429_i_rad']} i rad)" if y["sparrad"] else "OK",
             "reservkallor": {k: v["kalla"] for k, v in d["reservkallor"].items()},
             "gamla_utan_reserv": d["gamla"],
+            "orsaker": d.get("orsaker", [])[:15], "pausade_domaner": d.get("pausade_domaner", {}),
+            "historik_7d": d.get("historik_7d", {}),
             "misslyckade": d["misslyckade"][:20], "antal_misslyckade": d["antal_misslyckade"]}
 
 

@@ -82,7 +82,12 @@ class Agent02Datainsamlare(BaseAgent):
             self.errors.append({"typ": "yahoo-spärr", "objekt": job,
                                 "fel": f"Yahoo spärrad till {self.yahoo.until_text()} – {len(items)} anrop hoppades över"
                                        f" ({', '.join(items[:8])}{' …' if len(items) > 8 else ''})"})
+        from core import source_health
+        pauses = {} if self.ctx.demo else source_health.apply_pauses(self.store, self.errors)
+        if not self.ctx.demo:
+            source_health.record_history(self.store, self.errors)
         summary = {"jobb": results, "fel": self.errors[:100], "antal_fel": len(self.errors),
+                   "felsammanfattning": source_health.summarize(self.errors), "pausade_domaner": pauses,
                    "yahoo": self.yahoo.status(), "yahoo_hoppade_over": self.yahoo_skipped,
                    "reservkallor": self.used_fallback, "gamla": self.stale}
         if results:
@@ -567,7 +572,14 @@ class Agent02Datainsamlare(BaseAgent):
                 self.store.kv_set("sec:seen", list(seen)[-20000:])
             except Exception as e:  # noqa: BLE001
                 self._err("insyn USA", "SEC-flöde", e)
-            # Sverige: Finansinspektionen
+            # Sverige: Finansinspektionen (hoppas över medan domänen är pausad – se core/source_health.py)
+            from core import source_health
+            fi_pause = None if self.ctx.demo else source_health.paused(self.store, "marknadssok.fi.se")
+            if fi_pause is not None:
+                self.log.info("Insyn Sverige pausad till %s (domänen svarade inte)", fi_pause.isoformat())
+                if new:
+                    self.send("00", INSIDER_NEW, {"affarer": new})
+                return {"nya_affarer": len(new), "sverige": "pausad"}
             se = {t: self.ctx.universe.name(t) for t in universe if t.endswith(".ST")}
             overrides = self.cfg.get_path("insider.fi_name_overrides", {})
             recent = list(pd.bdate_range(end=pd.Timestamp.today().normalize(),
@@ -575,14 +587,19 @@ class Agent02Datainsamlare(BaseAgent):
             cursor = pd.Timestamp(self.store.kv_get("fi:backfill", recent[0].strftime("%Y-%m-%d")))
             limit = pd.Timestamp.today().normalize() - pd.Timedelta(days=self.cfg.get_path("history.insider_days", 365))
             older = [d for d in pd.bdate_range(end=cursor - pd.Timedelta(days=1), periods=5) if d >= limit]
+            fails = 0
             for d in recent + older[::-1]:
+                if fails >= 2:                           # källan svarar inte – försök inte resten av dagarna nu
+                    break
                 try:
                     df = insider.fi_transactions(self.session, d)
+                    fails = 0
                     if not df.empty:
                         rows = self.store.insert_insider(insider.fi_to_rows(df, se, overrides))
                         if d in recent:
                             new += rows                  # bara färska affärer ger notis
                 except Exception as e:  # noqa: BLE001
+                    fails += 1
                     self._err("insyn Sverige", d.strftime("%Y-%m-%d"), e)
             if older:
                 self.store.kv_set("fi:backfill", older[0].strftime("%Y-%m-%d"))
