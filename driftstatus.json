@@ -1,0 +1,133 @@
+{
+ "skapad_utc": "2027-01-01T21:15:56+00:00",
+ "agenter": {
+  "02": "OK",
+  "03": "OK",
+  "05": "OK",
+  "01": "OK",
+  "04": "OK",
+  "00": "OK"
+ },
+ "tillsyn": {
+  "status": "OK",
+  "fel": 0,
+  "varningar": 0,
+  "fynd": []
+ },
+ "datafel": {
+  "yahoo": "OK",
+  "reservkallor": {},
+  "gamla_utan_reserv": [],
+  "orsaker": [],
+  "pausade_domaner": {},
+  "historik_7d": {
+   "dagar": 5,
+   "korningar": 76,
+   "per_kalla": {
+    "Yahoo | spärr (429)": {
+     "antal": 193,
+     "dagar": 5
+    },
+    "Yahoo (rapportdatum) | tidsgräns/avbrott": {
+     "antal": 5,
+     "dagar": 2
+    },
+    "Finansinspektionen (insyn Sverige) | tidsgräns/avbrott": {
+     "antal": 1,
+     "dagar": 1
+    }
+   }
+  },
+  "misslyckade": [],
+  "antal_misslyckade": 0
+ },
+ "veckorapport": null,
+ "dagsrapport": "skriven",
+ "morgonrapport": "2027-01-01T08:12:56.446655+00:00",
+ "terminal": {
+  "kursserier": 189,
+  "storlek_mb": 6.8,
+  "fel": false
+ },
+ "strategier": {
+  "s1_intraday": {
+   "signaler": 9,
+   "nya": 0,
+   "bevaka": 0
+  },
+  "s2_swing": {
+   "signaler": 27,
+   "nya": 0,
+   "bevaka": 1
+  },
+  "s3_fundamental": {
+   "signaler": 40,
+   "nya": 12,
+   "bevaka": 28
+  },
+  "s4_regim": {
+   "signaler": 13,
+   "nya": 0,
+   "bevaka": 0
+  },
+  "s5_aggressiv": {
+   "signaler": 22,
+   "nya": 0,
+   "bevaka": 2
+  },
+  "s6_statistisk": {
+   "signaler": 7,
+   "nya": 0,
+   "bevaka": 0
+  },
+  "s7_entry": {
+   "signaler": 22,
+   "nya": 0,
+   "bevaka": 0
+  }
+ },
+ "universum": {
+  "aktier": 548,
+  "symboler_totalt": 563,
+  "kalla": "databas",
+  "senast_uppdaterad": "2026-12-30T09:11:57+00:00"
+ },
+ "data": {
+  "antal_rader": {
+   "dagskurser": 493798,
+   "intradagsstaplar": 536051,
+   "nyheter": 744,
+   "insynsaffärer": 15957,
+   "kalenderhändelser": 779,
+   "ForexFactory-händelser": 60,
+   "outlook-vyer": 9,
+   "facit-poster": 36,
+   "makroserier": 76734
+  },
+  "dagskurser": {
+   "symboler": 567,
+   "fran": "2005-01-03",
+   "till": "2027-01-01"
+  },
+  "intradag": {
+   "5m": {
+    "symboler": 22,
+    "fran": "2026-09-18T13:30:00Z",
+    "till": "2027-01-01T21:05:00Z"
+   },
+   "60m": {
+    "symboler": 18,
+    "fran": "2024-01-17T08:00:00Z",
+    "till": "2027-01-01T20:00:00Z"
+   }
+  },
+  "kommande_rapporter_mag7": 7,
+  "forexfactory_senast": "2027-01-01T21:13:01+00:00",
+  "senaste_5m_per_marknad": {
+   "cme": "2026-12-30T09:06:56+00:00",
+   "usa_aktie": "2027-01-01T01:04:58+00:00",
+   "sverige": "2026-12-30T12:07:00+00:00",
+   "krypto": "2027-01-01T21:10:00+00:00"
+  }
+ }
+}
